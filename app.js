@@ -1,5 +1,5 @@
 import {statistics,guidanceTerms,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js';
-import {labels,formulas,extraFormulas,figTitles,explanations} from './content.js';
+import {labels,formulas,extraFormulas,figTitles,explanations,derivationSteps} from './content.js';
 const ko=document.documentElement.lang==='ko';
 const T=(en,kr)=>ko?kr:en;
 document.documentElement.lang=ko?'ko':'en';
@@ -165,7 +165,7 @@ function experimentMarkup([en,kr],i){
    '<div class="experiment-discussion"><h3>'+T('What to observe','관찰할 현상')+'</h3><p>'+T(...first)+'</p><p>'+T(...second)+'</p></div>'+
    '<div class="mathematical-derivation"><h3>'+T('Mathematical derivation','수학적 유도')+'</h3>'+
    '<p class="math-reading">'+T(...details)+'</p>'+
-   '<div class="equations">'+equation(formulas[i])+(extraFormulas[i]?equation(extraFormulas[i]):'')+'</div>'+
+   '<div class="equations">'+equation(formulas[i])+(extraFormulas[i]?equation(extraFormulas[i]):'')+'</div>' + '<div class="derivation-steps">'+derivationSteps[i].map((step,j)=>'<div class="derivation-step"><span class="derivation-step-number">'+String(j+1).padStart(2,'0')+'</span><p>'+T(...step)+'</p></div>').join('')+'</div>' + 
    '<p class="math-bridge">'+T('The terms above correspond to the field, samples, or errors measured in the interactive figures. The plots are numerical experiments; exact identities and numerical approximations are distinguished in the explanation.',
    '위 식의 항들은 앞의 이동장, 입자 분포 또는 수치 오차에 대응한다. 시각화는 수치 실험이므로 정확한 수학적 항등식과 수치적 근사를 구분해 해석한다.')+'</p></div>'+
    '<details class="demo-settings"><summary>'+T('Advanced parameters and implementation','추가 변수 및 구현 방법')+
