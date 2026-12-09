@@ -15,7 +15,7 @@ const states=Array.from({length:8},(_,i)=>({
   r:i===5?end:.72, px:.38,py:.5,ix:-.12,iy:.22,budget:24,method:'heun',
   onset:0, additional:i===7?'waypoint':'none', extraWeight:1.4
 }));
-const playable=new Set([0,1,2,3,4,5,6,7]);
+const playable=new Set([0,2,4,7]);
 const termColors=['#ac5156','#327966'];
 const colors=['#3e7496','#ac5156','#987020','#327966'];
 const names=['Euler','Heun','DPM-Solver-1'];
@@ -241,26 +241,50 @@ const cloudAt=(paths,r)=>paths.map(path=>atTime(path,r).x);
 const dotProduct=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const vectorGain=(...vectors)=>Math.min(38,75/Math.max(1,...vectors.map(norm)));
 
+function drawTimeCube(ctx,project){
+ ctx.strokeStyle='#cad5dc';ctx.lineWidth=.9;
+ const corners=[[-2.7,-2.7],[2.7,-2.7],[2.7,2.7],[-2.7,2.7]];
+ for(const z of [0,end]){
+   line(ctx,[...corners,corners[0]].map(x=>project({x,r:z})),'#dce4e9',.9);
+ }
+ for(const pt of corners)line(ctx,[project({x:pt,r:0}),project({x:pt,r:end})],'#dce4e9',.9);
+ for(const tick of [0,.25,.5,.75,1]){
+  const q=project({x:[-2.7,-2.7],r:tick*end});
+  text(ctx,tick.toFixed(2),q[0]-24,q[1]+3,'#708491');
+ }
+}
+function drawTimeSlice(ctx,project,r){
+ const rect=[[-2.7,-2.7],[2.7,-2.7],[2.7,2.7],[-2.7,2.7]];
+ ctx.setLineDash([4,4]);
+ line(ctx,[...rect,rect[0]].map(x=>project({x,r})),'#4a8a82',1.1);
+ ctx.setLineDash([]);
+}
+function spaceTrails(ctx,paths,r,options={}){
+ const project=q=>iso(q.x,130*q.r);
+ drawTimeCube(ctx,project);drawTimeSlice(ctx,project,r);
+ paths.forEach((path,i)=>{
+   const start=path[0],now=atTime(path,r);
+   const sequence=path.filter((q,j)=>q.r<=r&&j%Math.max(1,Math.floor(path.length/80))===0).map(project);
+   sequence.push(project(now));
+   line(ctx,sequence,options.color??colors[i%colors.length],i===0?2:1);
+   dot(ctx,project(now),options.color??colors[i%colors.length],i===0?4:2);
+ });
+ text(ctx,'t',38,10);text(ctx,'x',345,245);text(ctx,'y',85,258);
+}
+function renderParticleTimeSection(i,state){
+ const opts=config(state),un=baseline(state);
+ const samples=draws(i,state).slice(0,28);
+ const pathsU=cached('spaceU'+i,key(un),()=>samples.map(x=>trajectory(x,un,'heun',96)));
+ const pathsG=cached('spaceG'+i,key(opts),()=>samples.map(x=>trajectory(x,opts,'heun',96)));
+ for(const [j,paths,col] of [[0,pathsU,'#3e7496'],[1,pathsG,'#ac5156']]){
+   const canvas=plot('p'+i+j);
+   spaceTrails(canvas,paths,state.r,{color:col});
+ }
+ const target=paths=>cloudAt(paths,state.r).filter(x=>statistics(x,state.r,state).logClass>-Math.log(2)).length/paths.length;
+ read(i,T('Unconditional target fraction','무조건부 표적 비율')+' '+f(target(pathsU)*100,1)+'% · '+T('Guided target fraction','Guidance 적용 표적 비율')+' '+f(target(pathsG)*100,1)+'% · ω '+f(state.weight,1));
+}
 function renderBaseline(state){
- const pos=probe(state), m=statistics(pos,state.r,state), opts=baseline(state);
- const density=x=>Math.exp(statistics(x,state.r,state).logP);
- const peak=Math.max(...m.means.map(density));
- const densityPanel=plot('00');
- axes(densityPanel);
- contours(densityPanel,density,[.08,.2,.37,.56,.77].map(level=>peak*level));
- for(const x of m.means)dot(densityPanel,flat(x),'#3e7496',3);
- dot(densityPanel,flat(pos),'#24313d',4);
- const ctx=plot('01');axes(ctx);
- for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)arrow(ctx,flat([i,j]),field([i,j],state.r,opts),'#a9bfce',11);
- const init=start(state);
- const history=cached('base-path',key(opts)+init,()=>trajectory(init,opts,'heun',240));
- trail(ctx,history,q=>flat(q.x),'#627b8e',state.r);
- const velocity=field(pos,state.r,opts);
- const gain=vectorGain(m.score,velocity);
- arrow(ctx,flat(pos),m.score,colors[0],gain);
- arrow(ctx,flat(pos),velocity,colors[1],gain);
- dot(ctx,flat(pos),'#24313d',3.5);
- read(0,T('Probe ','관측점 ')+pointText(pos)+' · pₜ = '+f(density(pos))+' · ‖score‖ = '+f(norm(m.score))+' · v = '+pointText(velocity));
+ renderParticleTimeSection(0,state);
 }
 
 function renderGeometry(state){
