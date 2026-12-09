@@ -38,7 +38,7 @@ This is an **analytic instructional toy model** and should not be mistaken for e
 5. **Guided Trajectory Geometry / Guidance가 만드는 궤적의 기하** — Space–time paths, Jacobian, normal acceleration and leading Euler local truncation term.
 6. **Why Numerical Solvers Differ / 수치 적분기의 계산 원리** — Equal-NFE Euler, Heun, DPM-Solver-1 trajectories and enlarged numerical endpoint differences.
 7. **Guidance–Solver Interaction / 유도 강도와 수치 오차의 상호작용** — Endpoint MSE across strengths and field-evaluation budgets, against a separately refined reference for each field.
-8. **Extension: Guided Crowd Flow / 확장: 군중 이동** — Independent particle-flow analogy with class or waypoint preferences. Not a collision-aware physical crowd model.
+8. **Extension: From Condition Composition to Transport and Numerical Error / 확장: 조건 결합에서 확률 수송과 수치 오차까지** — Four linked views of a shared 48-particle ensemble: combined vector fields, class-only versus class-plus-spatial transport, RMS change from conditioning versus numerical RMSE, and time-dependent ensemble spread. All use the same analytic Gaussian mixture and initial samples; no physical crowd or gallery simulation.
 
 ## Mathematical interpretation
 
