@@ -23,7 +23,7 @@ export const extraFormulas=["<msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mo>∇<
 export const figTitles=[
  [['Unconditional trajectories · x,y,t','무조건부 입자 궤적 · x,y,t'],['Guided trajectories · x,y,t','조건부 입자 궤적 · x,y,t']],
  [['Classifier posterior · 3D surface','분류기 사후확률 · 3D 곡면'],['Score and guidance vectors','Score와 유도 벡터']],
- [['Instantaneous tilted density · 3D surface','순간 가중 밀도 · 3D 곡면'],['Transported samples','ODE로 이동한 표본']],
+ [['Instantaneous tilted density · 3D surface','순간 재가중 밀도 · 3D 곡면'],['Transported particles · empirical KDE','수송된 입자 · 경험적 밀도 추정']],
  [['Weighted condition directions','가중 조건 벡터'],['Single vs combined condition','단일·복합 조건의 표본']],
  [['Shared-start trajectories','같은 출발점의 시공간 궤적'],['Spatial Jacobian norm','공간 Jacobian 노름']],
  [['Solver trajectories','적분기별 궤적'],['Endpoint comparison','끝점 확대']],
@@ -51,10 +51,10 @@ export const explanations=[
  ],
  [
   ['One time slice and a history of motion','한 시각의 밀도와 누적된 이동'],
-  ['Both plots use the same coordinate system and the same dashed class boundary. The left plot reweights the density at one time. The right plot carries the same initial points forward to that time.',
-   '두 그림은 같은 좌표와 군집 경계 점선을 쓴다. 왼쪽은 한 시각의 밀도를 다시 가중한 결과다. 오른쪽은 초기 표본을 해당 시각까지 실제로 이동시킨 결과다.'],
-  ['Compare the tilted target mass with the fraction of dots across the boundary. Change guidance onset in the detailed settings to see how a different history changes the dots after guidance is active.',
-   '가중 밀도의 표적 질량과 점선 너머 실제 표본의 비율을 비교한다. 상세 설정에서 유도 시작을 늦추고, 유도가 켜진 이후 같은 시각을 보면 앞서 이동한 경로가 표본에 남긴 차이를 볼 수 있다.'],
+  ['Both plots use the same coordinate system and the same dashed class boundary. The left plot reweights the density at one time. The right plot estimates the transported sample density by a Gaussian KDE and marks the same-time sample positions.',
+   '두 그림은 같은 좌표와 군집 경계 점선을 쓴다. 왼쪽은 한 시각의 밀도를 다시 가중한 결과다. 오른쪽은 실제로 수송된 표본의 위치를 표시하고, Gaussian KDE로 추정한 경험적 밀도를 곡면으로 표현한다.'],
+  ['Compare tilted target mass with the fraction of transported samples inside the target region. Both 3D surfaces share one vertical density scale. Change guidance onset in the detailed settings to see how a different history changes the dots after guidance is active.',
+   '두 3D 곡면은 같은 밀도 높이 기준을 사용한다. 가중 밀도의 표적 질량과 수송된 표본의 표적 비율을 비교한다. 상세 설정에서 유도 시작을 늦추고, 유도가 켜진 이후 같은 시각을 보면 앞서 이동한 경로가 표본에 남긴 차이를 볼 수 있다.'],
   ['The tilt is normalized numerically. Its log-gradient matches the guided score after onset, but the tilted family need not obey the continuity equation for that field. The reported target rate uses posterior > 0.5, and RMS spread is measured around each cloud’s centroid.',
    '가중 밀도는 격자에서 수치적으로 정규화한다. 활성화 이후의 로그 기울기는 guided score와 같지만, 시각별 가중 밀도가 그 속도장의 연속 방정식을 만족한다는 보장은 없다. 표적 비율은 사후확률 0.5 기준이며, 산포는 점구름 중심을 기준으로 계산한다.']
  ],
