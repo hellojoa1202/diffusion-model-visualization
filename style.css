@@ -320,3 +320,32 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 .guided-figures .figure-notes .math-reading { font-size: 13px; margin-top: 3px; line-height: 1.85; }
 .guided-figures .figure-notes .equation { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 .guided-figures .guided-control[hidden] { display: none; }
+
+
+/* Narrative layout: each experiment is a full-width, readable mathematical argument. */
+.narrative-experiment { max-width: 100%; }
+.narrative-experiment .section-heading { margin-bottom: 15px; }
+.narrative-experiment .experiment-question { font-size: 14px; line-height: 1.85; color: #4d6271; margin-top: 9px; }
+.narrative-experiment .experiment-guide { margin: 12px 0 19px; color: #506170; font-size: 12px; line-height: 1.95; }
+.narrative-experiment .experiment-guide strong { color: #283e4b; font-size: 12px; }
+.narrative-experiment .experiment-guide p { margin-top: 3px; }
+.narrative-experiment .demo-bar { padding: 7px 0; }
+.narrative-experiment .experiment-pair { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 22px; }
+.narrative-experiment .experiment-pair figure { min-width: 0; }
+.narrative-experiment .experiment-pair canvas { width: 100%; max-height: 360px; }
+.narrative-experiment .experiment-discussion { margin-top: 20px; padding-top: 17px; border-top: 1px solid #e2e8ee; }
+.narrative-experiment .experiment-discussion h3,
+.narrative-experiment .mathematical-derivation h3 { font-size: 14px; color: #273946; margin-bottom: 9px; }
+.narrative-experiment .experiment-discussion p { font-size: 13px; line-height: 2; color: #475b69; max-width: 93ch; margin: 0 0 12px; }
+.narrative-experiment .mathematical-derivation { margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8ee; }
+.narrative-experiment .mathematical-derivation > .math-reading { font-size: 13px; line-height: 2; max-width: 93ch; }
+.narrative-experiment .mathematical-derivation .equations { margin: 12px 0 17px; }
+.narrative-experiment .mathematical-derivation .equation { justify-content: flex-start; border-top: 1px solid #e7edf1; margin: 0; padding: 19px 12px; }
+.narrative-experiment .mathematical-derivation math { font-size: clamp(16px, 1.85vw, 20px); }
+.narrative-experiment .math-bridge { font-size: 13px; line-height: 1.95; color: #526677; margin: 10px 0 14px; }
+.narrative-experiment .demo-settings { margin-top: 13px; }
+@media(max-width: 700px) {
+  .narrative-experiment .experiment-pair { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .narrative-experiment .experiment-question { font-size: 13px; }
+  .narrative-experiment .mathematical-derivation .equation { overflow-x: auto; }
+}
