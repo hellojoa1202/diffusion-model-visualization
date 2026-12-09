@@ -131,6 +131,7 @@ html[lang="ko"] .opening h1 { max-width: 28ch; word-break: keep-all; }
 .visual, .explanation { min-width: 0; }
 .experiment-panel { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 7px; }
 .experiment-controls { display: grid; gap: 10px; margin-bottom: 13px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.control-hint { color: var(--muted); font-size: 12px; line-height: 1.5; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 9px 12px; margin: 0; }
 .toolbar .field { flex: 1 1 124px; max-width: 190px; min-width: 0; }
 .field > span { display: flex; justify-content: space-between; gap: 7px; color: var(--muted); font-size: 12px; line-height: 1.35; }
@@ -171,16 +172,6 @@ figcaption { margin: 0 0 5px; color: var(--ink); font-size: 12px; font-weight: 5
 .experiment-plot[data-map] { cursor: crosshair; }
 .error-profile { margin-top: 14px; }
 .error-profile .experiment-plot { aspect-ratio: 700/170; }
-.extension-sequence {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  margin: 0 0 11px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.55;
-}
-.extension-sequence span + span::before { content: '→'; margin-right: 8px; color: var(--blue-ink); }
 .extension-analysis { display: grid; gap: 14px; margin-top: 14px; }
 .extension-analysis figure { padding-top: 11px; border-top: 1px solid var(--line); }
 .extension-analysis .experiment-plot { aspect-ratio: 800/270; }
@@ -240,7 +231,7 @@ figcaption { margin: 0 0 5px; color: var(--ink); font-size: 12px; font-weight: 5
 .method-cost, .shown-method { margin-left: 5px; color: var(--muted); font-size: 11px; font-weight: 400; }
 .shown-method { padding-left: 5px; border-left: 1px solid var(--line); }
 .lecture-source { margin-top: 9px; color: var(--muted); font-size: 11px; }
-html[lang="ko"] :is(.intro, .research-questions, .model-setup, .section-heading, .figure-guide, .explanation, .derivation, figcaption) {
+html[lang="ko"] :is(.intro, .research-questions, .model-setup, .section-heading, .control-hint, .figure-guide, .explanation, .derivation, figcaption) {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -290,5 +281,4 @@ footer ul { padding-left: 18px; }
   .figure-grid.pair { row-gap: 12px; }
   .experiment-plot text, .experiment-plot.three-d text { font-size: 16px; }
   .error-profile .experiment-plot text, .extension-analysis .experiment-plot text { font-size: 19px; }
-  .extension-sequence { gap: 5px 9px; font-size: 11px; }
 }

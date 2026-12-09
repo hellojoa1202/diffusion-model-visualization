@@ -1,85 +1,74 @@
-# [2026-2] Special Topics in System Software — Final Project
+# [26-2] Special Topics in System Software Final Project
 
 ## Geometry and Numerical Dynamics of Guided Diffusion
-### Guidance의 기하학과 수치적 동역학
 
-**Kim Jo A — Seoul National University, Information Systems Laboratory**
+**Kim Jo A**
 
-[한국어 웹사이트](https://hellojoa1202.github.io/diffusion-model-visualization/Korean%20ver/) · [English website](https://hellojoa1202.github.io/diffusion-model-visualization/English%20ver/)
+Information System Laboratory, Seoul National University
 
-## Research question / 핵심 질문
+🔗 **[Interactive project on GitHub Pages](https://hellojoa1202.github.io/diffusion-model-visualization/English%20ver/)** · [Korean demo](https://hellojoa1202.github.io/diffusion-model-visualization/Korean%20ver/) · [GitHub source code](https://github.com/hellojoa1202/diffusion-model-visualization)
 
-**EN** — How does guidance alter a diffusion model's vector field, the geometry of its sample paths, and the accuracy of their numerical integration?
+### 0. Abstract
 
-**KO** — Guidance는 Diffusion Model의 이동장을 어떻게 변화시키며, 그 변화는 입자의 궤적과 Numerical Solver의 오차에 어떤 영향을 주는가?
+This project follows a class preference from a change in the score at one point to a change in trajectories and the distribution of their endpoints. An analytic Gaussian mixture makes the class posterior and score available directly. The first experiments visualize the resulting vector addition and transport. The later experiments compare how Euler, Heun, and DPM-Solver-1 approximate the same guided flow, from a single step to a full run at equal evaluation budgets. The exhibition hall brings these comparisons together by adding a waypoint preference to a destination preference.
 
-Rather than demonstrating unrelated concepts, the website follows one sequence:
-**conditional score → guided flow → distribution transport → path geometry → numerical approximation → measured error**.
+### 1. Topic and mathematical background
 
-하나의 수학적 질문을 연속된 실험으로 풀어간다:
-**조건부 Score → Guidance → 확률 수송 → 경로의 기하 → 수치 적분 → 정량적 오차**.
+- **Probability flow.** We use an equally weighted mixture of two isotropic Gaussians and a variance preserving noise schedule. Generation time is $r=1-t$, with $\alpha_r=e^{-3(1-r)}$ and $\sigma_r^2=1-\alpha_r^2$. The forward drift and diffusion coefficients are $f_t(x)=-3x$ and $g_t^2=6$. In the generation clock the probability flow velocity is $3[x+s(x,r)]$, where $s=\nabla_x\log p_r$ is the unconditional mixture score.
+- **Guidance.** Bayes’ rule gives $\nabla_x\log p_r(c\mid x)=s_{\mathrm{cond}}-s$. Adding $\omega$ times this vector yields the guided score $s_g$ and velocity $v_g=3[x+s_g]$. At $\omega=1$ the score is the class conditional score. Several preferences contribute a weighted sum of log gradients.
+- **Transport and numerical integration.** A fixed-time tilt $p_r(x)p_r(c\mid x)^\omega$ identifies a density with the guided score at that time. The endpoint cloud depends on the starting samples and the fields applied throughout the integration. Exact transport of the tilted family also requires matched initialization and compatibility with the forward Fokker–Planck equation. Fixing the field makes it possible to compare solver error separately from changes in the preference.
 
-## Common model / 공통 실험 환경
+### 2. Using the interactive visualization
 
-- Exact 2D VP Gaussian mixture and analytically available score, component posteriors, and conditional gradients.
-- Deterministic probability-flow ODE integrated in generation time.
-- Seeded shared initial noise particles for comparisons.
-- Numerical Euler, Heun, and first-order DPM-Solver-style exponential update.
-- Browser-only demo; no model training or external inference required.
+| Experiment | What you can change and observe |
+| --- | --- |
+| 01 · Paired paths | Pick a shared start on the floor of the 3D plot. Change the target or strength and use playback or the time slider to compare the dots on one time slice. At zero strength the paths coincide. |
+| 02 · Score geometry | Click the plane to move the probe. Compare the target probability on the surface, the class correction and the combined score at the same point. |
+| 03 · Guidance timing | Hold strength fixed and move the delayed onset. Compare two endpoint surfaces on the same height scale and read the share and spread inside the target region. |
+| 04 · Multiple conditions | Add the right preference, waypoint, and left preference in sequence. Adjust their weights or the waypoint radius and compare the local vector sum with the full endpoint cloud. |
+| 05–06 · Path geometry and one step | Select a point on the path. Compare the tangent prediction with the refined curve and carry the same interval into the three solver constructions. |
+| 07 · Evaluation budget | Choose a strength and total field evaluation count. The left graph gives endpoint error across budgets. The right graph shows how position error develops for the selected budget. |
+| Extension · Exhibition hall | Choose a gallery, toggle the desk preference, and play. The lower curves quantify the desk effect and the integration error in the same spatial units. |
 
-This is an **analytic instructional toy model** and should not be mistaken for empirical performance of a trained image diffusion model.
+The visible controls give the main comparisons. **Additional settings and derivation** contains coordinate sliders, optional controls, and the equations with their lecture references. The playback controls operate independently.
 
-## Experiments / 실험
+For a short walkthrough, follow experiments 02, 03, and 07 from the class gradient to the change in the endpoint density and then to the equal-budget solver comparison.
 
-1. **From Noise to Guided Trajectories / 조건에 따라 달라지는 생성 경로** — Paired 3D space–time particle paths; empirical x-marginal histogram and exact baseline density.
-2. **Classifier Guidance and Score Geometry / 분류기 유도와 Score의 기하학** — 3D posterior landscape, guided score vector decomposition, CG/CFG algebraic identity.
-3. **Guidance Strength and Probability Transport / 유도 강도와 확률 분포의 수송** — 3D instantaneous tilted density versus particles transported by the guided ODE; target fraction and spread.
-4. **Multiple Conditions and Gradient Conflict / 다중 조건과 Gradient 충돌** — Weighted score increments, opposing or waypoint preferences, paired-cloud comparison.
-5. **Guided Trajectory Geometry / Guidance가 만드는 궤적의 기하** — Space–time paths, Jacobian, normal acceleration and leading Euler local truncation term.
-6. **Why Numerical Solvers Differ / 수치 적분기의 계산 원리** — Equal-NFE Euler, Heun, DPM-Solver-1 trajectories and enlarged numerical endpoint differences.
-7. **Guidance–Solver Interaction / 유도 강도와 수치 오차의 상호작용** — Endpoint MSE across strengths and field-evaluation budgets, against a separately refined reference for each field.
-8. **Extension: From Condition Composition to Transport and Numerical Error / 확장: 조건 결합에서 확률 수송과 수치 오차까지** — Four linked views of a shared 48-particle ensemble: combined vector fields, class-only versus class-plus-spatial transport, RMS change from conditioning versus numerical RMSE, and time-dependent ensemble spread. All use the same analytic Gaussian mixture and initial samples; no physical crowd or gallery simulation.
+![Experiment 02 showing the target posterior surface and the addition of the base score and class gradient at one probe](figures/02-guidance-vectors.png)
 
-## Mathematical interpretation
+*Experiment 02. The surface height is class probability. The red correction starts at the tip of the blue base score.*
 
-Classifier guidance follows
-```text
-s_guided(x,t) = s_uncond(x,t) + ω ∇ log p_t(c|x)
-```
-and, for exact oracles,
-```text
-∇ log p_t(c|x) = s_cond(x,t) − s_uncond(x,t).
-```
+![Experiment 04 showing the weighted condition vectors at a probe and the endpoints produced from shared initial samples](figures/04-multiple-conditions.png)
 
-The instantaneous tilted density proportional to `p_t(x) p_t(c|x)^ω` is not guaranteed to equal the distribution transported by the guided ODE. The latter obeys its own continuity equation.
+*Experiment 04. Adding the soft waypoint changes both the local guidance direction and the cloud of endpoints.*
 
-For a guided ODE `dx/dt = v(x,t)`, acceleration is `a = ∂_t v + J_v v`, and the leading local Euler truncation-error term is `h² a/2`. This links guidance-induced geometric changes with numerical integration.
+### 3. Key implementation details
 
-## Running and testing
+- **Analytic field.** [model.js](model.js) evaluates the noisy mixture, its posterior weights, its score and the guidance terms. The main mixture has centers $(-1.9,-0.32)$ and $(1.9,0.32)$ and a data component standard deviation of 0.44. Ensemble comparisons use seeded points drawn from the noisy marginal at $r=0$. The displayed run ends at $r=0.985$, with residual noise.
+- **Shared time grid.** The onset comparison uses 128 identical starts and 64 Heun steps in each run. The onset falls on the common grid. Each step evaluates the field belonging to its own interval. Both endpoint surfaces use Gaussian smoothing with bandwidth 0.30.
+- **Solvers and error.** Euler and DPM-Solver-1 use one field evaluation per step. Heun uses two. DPM-Solver-1 integrates the linear VP term analytically and freezes the noise estimate within the step, giving the deterministic DDIM update on the same schedule and grid. The budget experiment uses 16 paired starts and a 768-step Heun reference computed separately in each field. It measures RMS Euclidean error in model coordinates.
+- **Web implementation.** Both languages share the numerical model and plot code. SVG renders the plots and orthographic 3D views. KaTeX renders equations in the browser. To run locally, serve the repository root with `python3 -m http.server 8000` and open `http://localhost:8000/`. Run the numerical checks with `npm test`.
 
-Serve the repository root:
+![Experiment 06 showing the Heun trial and correction and the magnified endpoint offsets of Euler, Heun and DPM-Solver-1](figures/06-solver-endpoints.png)
 
-```bash
-python3 -m http.server 3000
-```
+*Experiment 06. The center of the right panel is the refined Heun endpoint for the same interval.*
 
-Then open `http://localhost:3000/Korean%20ver/` or `http://localhost:3000/English%20ver/`.
+### 4. Main observations and interpretation
 
-The project uses shared `app.js`, `content.js`, `model.js` and CSS for both languages. Numerical tests, when present in the checkout, can be run with `npm test`.
+- **Timing changes the endpoint density.** At the default strength of 0.60, **118 of 128** samples (92%) finish in the target region when guidance starts at $r=0$. Starting at $r\approx0.816$ gives **80 of 128** (63%). The target region consists of endpoints with selected class posterior above 0.5. Both runs end with the same guidance strength, and their different histories account for the gap.
+- **Condition strength has a local geometric meaning.** Halving the waypoint radius multiplies its vector length by four at the same point and weight. Adding the opposite class can shorten the vector sum. The endpoint plot shows the accumulated effect of those local changes.
+- **The solver ranking depends on the evaluation budget.** The table uses the default guidance strength of 1.60, the right target and the same 16 seeded starts. DPM-Solver-1 gives the smallest RMSE at 8 and 24 evaluations in this run. At 48 evaluations Heun gives the smallest RMSE. Heun’s second-order convergence describes refinement of a smooth ODE, while a finite budget also determines how many steps each method can take.
 
-## Limitations
+| Field evaluations per path | Euler RMSE | Heun RMSE | DPM-Solver-1 RMSE |
+| ---: | ---: | ---: | ---: |
+| 8 | 0.279 | 0.689 | 0.172 |
+| 24 | 0.100 | 0.0882 | 0.0705 |
+| 48 | 0.0500 | 0.0213 | 0.0376 |
 
-- 3D-looking surfaces and space–time cubes use canvas projections; they are **not freely rotatable 3D WebGL plots**.
-- Numerical reference trajectories are densely integrated Heun approximations, not analytic closed-form solutions.
-- The toy classifier is exact for the assumed mixture. CG/CFG equivalence is an oracle algebraic identity, not an empirical claim about different trained neural networks.
-- Plots and numerical outcomes depend on the current settings. Report any quoted numerical results only after independently reproducing them.
+### 5. References
 
-## References
+- Taesup Moon, *Mathematical Principles of Diffusion Models*, Fall 2026. Lecture 3, *Score SDE Framework* (slides 65–67). Lecture 6, *Guidance and Controllable Generation* (slides 3–9 and 14–19). Lecture 7, *Sophisticated Solvers for Fast Sampling* (slides 11 and 30–35). Lecture A, *Ordinary and Stochastic Differential Equations* (slides 13–15).
+- Song et al. (2021), [Score-Based Generative Modeling through Stochastic Differential Equations](https://arxiv.org/abs/2011.13456).
+- Lu et al. (2022), [DPM-Solver: A Fast ODE Solver for Diffusion Probabilistic Model Sampling in Around 10 Steps](https://arxiv.org/abs/2206.00927).
 
-- Lecture 6 — Guidance and Controllable Generation
-- Lecture 7 — Sophisticated Solvers for Fast Sampling
-- Song et al. (2021), [Score-Based Generative Modeling through Stochastic Differential Equations](https://arxiv.org/abs/2011.13456)
-- Lu et al. (2022), [DPM-Solver](https://arxiv.org/abs/2206.00927)
-- Ho & Salimans (2022), [Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598)
-
-Implementation was assisted by AI tools and should be tested and reviewed before academic submission.
+Codex assisted with web implementation and verification.

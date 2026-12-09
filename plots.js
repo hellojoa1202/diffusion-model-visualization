@@ -2,6 +2,7 @@ import './geometry3d.js?v=gallery-synthesis-20261209';
 import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale, alpha, sigma } from './model.js?v=gallery-synthesis-20261209';
 
 export const finish=.985;
+export const timingSteps=64;
 export const budgets=[8,12,16,24,32,48,64,96];
 export const names=['Euler','Heun','DPM-Solver-1'];
 const methods=['euler','heun','dpm'];
@@ -156,7 +157,7 @@ function renderScore(s,t){
     [t('Combined score','합성 score'),palette.waypoint,'dashed'],
     [t('Equal-probability lines','같은 확률을 잇는 선'),'#9baab2','dashed']]);
   results(1,[[t('Target probability at probe','관측점에서의 목표 확률'),percent(Math.exp(info.logClass))],
-    [t('Class arrow length in score units','조건 기울기의 크기'),fmt(norm(delta)),palette.guide]]);
+    [t('Weighted class vector length','가중 조건 벡터 길이'),fmt(norm(delta)),palette.guide]]);
 }
 function sampleDensity(points){
   const h=.30, coefficient=1/(points.length*2*Math.PI*h*h);
@@ -164,12 +165,20 @@ function sampleDensity(points){
 }
 function renderTiming(s,t){
   const starts=sample(2,s,128), conditions=[guide(s.target,s.weight)];
-  const early=memo('cloud-early',[s.seed,conditions],()=>starts.map(x=>end(solve(x,s,conditions))));
-  const plain=memo('cloud-plain',[s.seed,s.onset],()=>starts.map(x=>
-    s.onset===0?x:end(integrate(x,s.onset,Math.max(4,2*Math.ceil(64*s.onset)),options(s,baseline)))));
-  const late=memo('cloud-late',[s.seed,s.onset,conditions],()=>plain.map(x=>
-    s.onset===finish?x:end(integrate(x,finish,Math.max(4,2*Math.ceil(64*(finish-s.onset))),options(s,conditions),'heun',s.onset))));
-  const surfaces=memo('timing-surfaces',[s.seed,s.onset,conditions,t('en','ko')],()=>{
+  const split=s.onsetStep, onset=finish*split/timingSteps;
+  const early=memo('cloud-early',[s.seed,conditions],
+    ()=>starts.map(x=>end(solve(x,s,conditions,2*timingSteps))));
+  const late=memo('cloud-late',[s.seed,split,conditions],()=>{
+    if(split===0||s.weight===0)return early;
+    // Both runs use the same grid. Use one-sided fields across the switch,
+    // so neither Heun step evaluates a field from the other interval.
+    const plain=memo('cloud-prefix',[s.seed,split],
+      ()=>starts.map(x=>end(integrate(x,onset,2*split,options(s,baseline)))));
+    if(split===timingSteps)return plain;
+    const guided=options(s,conditions);
+    return plain.map(x=>end(integrate(x,finish,2*(timingSteps-split),guided,'heun',onset)));
+  });
+  const surfaces=memo('timing-surfaces',[s.seed,split,conditions,t('en','ko')],()=>{
     const density=[sampleDensity(early),sampleDensity(late)], bound=3;
     let peak=0;
     for(const fn of density)for(let j=0;j<=48;j++)for(let i=0;i<=48;i++){
@@ -300,12 +309,12 @@ function renderStep(s,t){
   const project=p=>add(center,[(p[0]-x[0])*gain,(x[1]-p[1])*gain]);
   const landing=project(points[selected]), trialP=project(trial), secondP=project(second);
   const color=solverColors[selected];
-  const label=(p,mark,ink=palette.muted)=>text(clamp(p[0]+8,24,443),clamp(p[1]-9,53,267),mark,ink);
+  const label=(p,mark,ink=palette.muted,offset=-9)=>text(clamp(p[0]+8,24,443),clamp(p[1]+offset,53,267),mark,ink);
   let diagram=rect(0,0,500,320,'#f8fafb')+line([37,162],[463,162],'#e1e8ed')+
     line([235,45],[235,278],'#e1e8ed')+text(18,26,names[selected],palette.ref);
   if(selected===1){
-    diagram+=arrow(center,trialP,palette.base,2.5)+label(trialP,'hk₁',palette.base)+
-      arrow(trialP,secondP,palette.guide,2.5,'5 4')+label(secondP,'hk₂',palette.guide)+
+    diagram+=arrow(center,trialP,palette.base,2.5)+label(trialP,'hk₁',palette.base,21)+
+      arrow(trialP,secondP,palette.guide,2.5,'5 4')+label(secondP,'hk₂',palette.guide,-24)+
       line(landing,secondP,'#8795a0',1.4,'3 4')+dot(trialP,4,'white',palette.base)+
       text(18,299,t('Heun advances by the average of the two slopes','두 기울기의 평균으로 한 스텝 이동'));
   }else if(selected===2){
@@ -318,7 +327,7 @@ function renderStep(s,t){
     diagram+=label(trialP,'hk₁',palette.base)+
       text(18,299,t('Continue along the initial slope for the full step','출발점의 기울기로 구간 전체를 이동'));
   }
-  diagram+=arrow(center,landing,color,3)+(selected===1?label(landing,t('Average','평균 이동'),color):'')+
+  diagram+=arrow(center,landing,color,3)+(selected===1?label(landing,'xₕ',color):'')+
     dot(center,4.5,palette.ref,'white')+dot(landing,4.7,color,'white');
   map(5,0,diagram);
   const magnify=Math.max(1e-7,...errors)*1.18;
@@ -520,7 +529,7 @@ function renderCrowd(s,t){
     Math.max(.2,directSpread,combinedSpread,...history.flatMap(p=>[p.directSpread,p.combinedSpread]))*1.08);
   results(7,[
     [t('Gallery A / B now','현재 전시실 A / B'),counts.join(' / ')+t(' visitors','명')],
-    [t('Final arrivals A / B','최종 전시실 A / B'),finalCounts.join(' / ')+t(' visitors','명')],
+    [t('Gallery A / B at r = 0.985','r = 0.985에서 전시실 A / B'),finalCounts.join(' / ')+t(' visitors','명')],
     [t('Desk preference effect (RMS)','안내 지점 경유 효과 (RMS)'),fmt(conditionEffect,4),palette.waypoint],
     [t('Numerical RMSE at fixed conditions','동일 조건의 수치 RMSE'),fmt(solverError,4),palette.guide]
   ]);

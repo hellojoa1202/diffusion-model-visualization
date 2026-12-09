@@ -1,14 +1,14 @@
 import './vendor/katex-0.19.1/katex.min.js';
-import { lectureNotes } from './lecture-notes.js?v=research-layout-20261209';
-import { chapters, researchQuestions, title } from './content.js?v=research-layout-20261209';
-import { render, budgets, finish, names, timeFloor, bendPoint } from './plots.js?v=research-layout-20261209';
+import { lectureNotes } from './lecture-notes.js?v=final-guide';
+import { chapters, researchQuestions, title } from './content.js?v=final-guide';
+import { render, budgets, finish, timingSteps, names, timeFloor, bendPoint } from './plots.js?v=final-guide';
 
 const ko=document.documentElement.lang==='ko';
 const t=(en,kr)=>ko?kr:en;
 const $=selector=>document.querySelector(selector);
 const state=chapters.map((_,i)=>({
   count:2,gap:1.9,spread:.44,seed:91,target:'right',
-  weight:i===2?.6:i===7?.18:1.6,time:i===0?.82:i===7?.72:i===5?.54:.69, onset:.82,
+  weight:i===2?.6:i===7?.18:1.6,time:i===0?.82:i===7?.72:i===5?.54:.69, onsetStep:53,
   x:i===0?-.5:i===4?.12:-.17, y:i===0?.78:i===4?.85:.46,
   conditionCount:2, radius:i===7?.90:.92, waypointWeight:i===7?.80:.65, leftWeight:1.2, waypoint:true,
   h:.22,budget:24,method:'heun',stepView:1
@@ -31,29 +31,28 @@ const count=()=>'<fieldset class="condition-control"><legend>'+t('Number of cond
  [0,1,2,3].map(n=>'<button type="button" data-count="'+n+'" aria-pressed="false">'+n+'</button>').join('')+'</div></fieldset>';
 function primaryControls(i) {
   switch(i) {
-    case 0: return time()+target();
+    case 0: return time()+target()+weight();
     case 1: return target()+weight();
-    case 2: return weight()+range('onset','Delayed onset r','늦은 유도 시작 시각 r',0,finish,.005);
+    case 2: return weight()+range('onsetStep','Delayed run: onset r','오른쪽 유도 시작 시각 r',0,timingSteps,1);
     case 3: return count();
     case 4: return time('Point on path r','경로의 관측 시각 r',0,.84)+weight();
     case 5: return range('h','Step length h','한 스텝 간격 h',.03,.36,.01)+time('Step start r','한 스텝 시작 시각 r',0,.84);
     case 6: return weight()+budget();
     case 7: return select('target','Preferred gallery','선호 전시실',destinations)+
-      range('weight','Gallery preference ω','전시실 선호 강도 ω',0,2,.02)+
-      '<label class="check-field"><input type="checkbox" data-key="waypoint"> '+t('Route via the information desk','안내 지점 경유')+'</label>'+
-      budget()+select('method','Solver','적분기',names.map((name,j)=>[['euler','heun','dpm'][j],name,name]));
+      '<label class="check-field"><input type="checkbox" data-key="waypoint"> '+t('Add desk preference','안내 지점 선호 추가')+'</label>';
   }
 }
 function advancedControls(i) {
   switch(i) {
-    case 0: return xy('Start','출발점')+weight();
+    case 0: return xy('Start','출발점');
     case 1: return xy('Probe','관측점')+time();
     case 2: return target();
     case 6: return '';
     case 3: return xy('Probe','관측점');
     case 4: return xy('Start','출발점');
     case 5: return xy('Step start','스텝 출발점',4);
-    case 7: return time()+range('waypointWeight','Desk preference λ','안내 지점 선호 강도 λ',0,2,.05)+range('radius','Desk radius ρ','안내 지점 반경 ρ',.45,1.65,.05);
+    case 7: return time()+budget()+select('method','Solver','적분기',
+      names.map((name,j)=>[['euler','heun','dpm'][j],name,name]));
   }
 }
 const conditionSettings=()=>'<div class="condition-settings">'+
@@ -105,8 +104,9 @@ function explanationBlock(block) {
 }
 function settings(i) {
   const controls=advancedControls(i), notes=lectureNotes[i];
-  return '<details class="demo-settings"><summary>'+t('Controls and explanation','세부 조절 및 설명')+'</summary>'+
-    (controls?'<div class="control-callout"><h3>'+t('Individual controls','세부 조절')+
+  const label=controls?t('Additional settings and derivation','추가 설정과 수식 해설'):t('Derivation and lecture references','수식 해설과 강의 출처');
+  return '<details class="demo-settings"><summary>'+label+'</summary>'+
+    (controls?'<div class="control-callout"><h3>'+t('Additional settings','추가 설정')+
       '</h3><div class="toolbar controls">'+controls+'</div></div>':'')+
     '<div class="derivation"><h3>'+t('Equations and methods','수식 및 방법 설명')+'</h3>'+
     (notes.intro?'<p class="study-intro">'+typeset(t(...notes.intro))+'</p>':'')+
@@ -124,8 +124,6 @@ function section(chapter,i) {
   const synthesis=i===7?'<div class="extension-analysis"><figure><figcaption>'+t('Condition effect versus numerical error across generation time','생성 시각별 조건 추가 효과와 수치 오차')+'</figcaption><svg id="plot-7-2" class="experiment-plot" viewBox="0 0 800 270" role="img"></svg></figure><figure><figcaption>'+t('Visitor spread with and without the desk preference','안내 지점 경유에 따른 관람객 산포')+'</figcaption><svg id="plot-7-3" class="experiment-plot" viewBox="0 0 800 270" role="img"></svg></figure></div>':'';
   const next=i===4?'<button class="continue-study" type="button" data-compare-step>'+
     t('Compare this step in §6 →','이 지점의 한 스텝을 6번에서 비교 →')+'</button>':'';
-  const sequence=i===7?'<div class="extension-sequence"><span>'+t('Choose a destination','전시실 선택')+'</span>'+
-    '<span>'+t('Follow the visitors','관람객 경로 비교')+'</span><span>'+t('Compare condition and solver effects','조건 효과와 수치 오차 비교')+'</span></div>':'';
   const figures=i===7?figure(i,1,t(...secondFig[i]))+figure(i,0,t(...leftFig[i])):figure(i,0,t(...(leftFig[i]??chapter.plot)))+
     (paired?figure(i,1,t(...secondFig[i])):'');
   return '<section class="experiment" id="s'+i+'" aria-labelledby="heading-'+i+'">'+
@@ -133,13 +131,14 @@ function section(chapter,i) {
    '<h2 id="heading-'+i+'">'+t(...chapter.name)+'</h2><p class="chapter-purpose">'+typeset(t(...chapter.purpose))+'</p></div>'+
    '<div class="experiment-layout"><div class="visual"><div class="experiment-panel">'+
    '<div class="experiment-controls"><div class="toolbar">'+play+primary+'</div>'+
-   (i===3?conditionSettings():i===5?stepViews():'')+'</div>'+sequence+
+   (i===3?conditionSettings():i===5?stepViews():'')+
+   '<p class="control-hint">'+typeset(t(...chapter.controls))+'</p></div>'+
    '<div class="figure-grid'+(paired?' pair':'')+'">'+figures+'</div>'+profile+
    '<div class="result" id="result-'+i+'"></div>'+synthesis+'</div>'+
-   '<div class="figure-guide"><div><h3>'+t('Try in the demo','이렇게 조작해 보기')+'</h3><p>'+typeset(t(...chapter.guide))+'</p>'+next+'</div>'+
-   '<div><h3>'+t('What the result tells us','그림에서 읽을 수 있는 것')+'</h3><p>'+typeset(t(...chapter.evidence))+'</p></div></div>'+
+   '<div class="figure-guide"><div><h3>'+t('What you can compare','그림에서 비교할 수 있는 것')+'</h3><p>'+typeset(t(...chapter.guide))+'</p>'+next+'</div>'+
+   '<div><h3>'+t('Interpretation','결과 해석')+'</h3><p>'+typeset(t(...chapter.evidence))+'</p></div></div>'+
    settings(i)+'</div>'+
-   '<div class="explanation"><h3>'+t('Reading the figure','수식과 그림의 관계')+'</h3><div class="formula" dir="ltr">'+
+   '<div class="explanation"><h3>'+t('Equation behind the figure','수식과 그림의 관계')+'</h3><div class="formula" dir="ltr">'+
    renderMath(chapter.formula,true)+'</div><p>'+typeset(t(...chapter.note))+'</p><div class="plot-key" id="key-'+i+'"></div></div></div></section>';
 
 }
@@ -149,18 +148,18 @@ $(ko?'#language-ko':'#language-en').setAttribute('aria-current','page');
 $('#contents').innerHTML=short.map((label,i)=>'<a href="#s'+i+'"><span>'+digit(i)+'</span>'+
  t(...label.split('|'))+'</a>').join('');
 $('#main').innerHTML='<div class="opening"><h1>'+t(...title)+'</h1><p class="intro">'+
- t('Guidance changes the direction of a diffusion model’s paths. Follow that change from the class probability at a single point to the final sample distribution and the accuracy of the solver.',
- '확산 모델에 목표 조건을 주면 입자는 어느 쪽으로 이동할까? 한 점에서의 조건 확률부터 전체 표본의 분포, 그리고 그 경로를 계산하는 적분기의 오차까지 이어서 살펴본다.')+
+ t('A class label enters a diffusion sampler as a change in the score at each position and time. The figures follow that change from the direction of a single arrow to the paths of particles and the distribution of their endpoints. The final comparisons show how closely three numerical solvers follow the same guided flow at a given evaluation budget.',
+ '확산 모델에 목표 군집을 지정하면 위치와 시각마다 score에 더해지는 방향이 달라집니다. 한 점에서 바뀐 화살표가 입자 경로와 도착 분포에 어떻게 이어지는지 그림에서 볼 수 있습니다. 마지막에는 같은 유도 속도장을 세 적분기로 계산해, 주어진 평가 횟수에서 각 방법이 기준 경로를 얼마나 정확히 따라가는지 비교합니다.')+
  '</p><div class="research-overview" aria-labelledby="research-heading"><h2 id="research-heading">'+
  t('Three questions to investigate','이 프로젝트에서 확인할 세 가지 질문')+'</h2><ol class="research-questions">'+
  researchQuestions.map(item=>'<li><a href="#s'+item.start+'"><span class="question-range">'+t(...item.range)+
  '<span aria-hidden="true">↗</span></span><h3>'+t(...item.title)+'</h3><p>'+t(...item.body)+'</p></a></li>').join('')+
  '</ol></div><div class="model-setup"><h2>'+t('Common experimental setup','실험의 공통 기준')+'</h2><p>'+
- t('Use a two-component Gaussian mixture and a deterministic probability-flow ODE. Compare conditions from matched starting points. For solver comparisons, hold the field fixed and use a finely integrated Heun trajectory as the reference.',
- '두 성분의 가우시안 혼합분포와 결정론적 확률 흐름 ODE를 사용한다. 조건의 효과는 같은 초기 표본으로 비교한다. 적분기 오차를 잴 때는 이동장을 고정하고 더 촘촘한 Heun 적분을 기준으로 삼는다.')+
+ t('The model adds Gaussian noise to an equally weighted mixture of two Gaussians. Its density, score and class probabilities can all be calculated from the mixture. Generation time r increases from the noisy marginal at r = 0 to the displayed endpoint at r = 0.985. Condition comparisons share the same initial positions, and each solver is compared with a finer Heun solution of its own field.',
+ '두 가우시안 성분이 같은 비율로 섞인 분포에 가우시안 잡음을 더한 모형입니다. 밀도, score, 군집 사후확률을 혼합분포에서 직접 계산할 수 있습니다. 생성 시각 r은 잡음이 큰 r = 0에서 시작해 화면의 도착 시각인 r = 0.985까지 증가합니다. 조건끼리는 같은 출발점에서 비교하고, 적분기 오차는 같은 속도장을 더 촘촘하게 푼 Heun 결과를 기준으로 잽니다.')+
  '</p></div></div>'+chapters.map(section).join('')+
  '<footer><details class="demo-settings"><summary>'+t('References and implementation','출처와 구현 방법')+
- '</summary><ul><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li>'+
+ '</summary><ul><li>Lecture 3 — Score SDE and Probability Flow ODE</li><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li>'+
  '<li>Song et al. (2021), <a href="https://arxiv.org/abs/2011.13456">Score-Based Generative Modeling through Stochastic Differential Equations</a></li>'+
  '<li>Lecture A — Ordinary and Stochastic Differential Equations</li>'+
  '<li>Lu et al. (2022), <a href="https://arxiv.org/abs/2206.00927">DPM-Solver</a></li>'+
@@ -220,7 +219,11 @@ function update(i) {
     if(input.type==='checkbox')input.checked=current[input.dataset.key];
     else input.value=current[input.dataset.key];
   }
-  for(const label of section.querySelectorAll('[data-value]'))label.value=current[label.dataset.value].toFixed(2);
+  for(const label of section.querySelectorAll('[data-value]')){
+    const key=label.dataset.value;
+    label.value=key==='onsetStep'?(finish*current.onsetStep/timingSteps).toFixed(3):
+      current[key].toFixed(key==='time'?3:2);
+  }
   for(const button of section.querySelectorAll('[data-step-view]')){
     button.setAttribute('aria-pressed',String(Number(button.dataset.stepView)===current.stepView));
   }
