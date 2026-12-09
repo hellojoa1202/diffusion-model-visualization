@@ -415,3 +415,28 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
   .narrative-experiment .experiment-pair { grid-template-columns: minmax(0,1fr); }
   .narrative-experiment .derivation-steps { grid-template-columns: minmax(0,1fr); }
 }
+
+
+/* Ver4-inspired scientific figure composition and accessible controls. */
+.narrative-experiment .figure-layout{grid-template-columns:minmax(0,1.78fr) minmax(270px,.85fr);gap:22px}
+.narrative-experiment .space-svg{display:block;width:100%;height:auto;min-height:210px;overflow:visible;background:#fff}
+.narrative-experiment .surface-svg{display:block;width:100%;height:auto;min-height:150px;max-height:350px;overflow:visible;background:#fff}
+.narrative-experiment .space-svg text,.narrative-experiment .surface-svg text{font-family:inherit;font-size:12px}
+.narrative-experiment .experiment-pair{gap:12px;align-items:start;margin:10px 0 7px}
+.narrative-experiment .figure-visuals .readout{font-size:12px;line-height:1.8;padding:10px 12px;margin:12px 0;background:#f4f8fa}
+.narrative-experiment .experiment-summary{font-size:14px;max-width:88ch;margin-top:9px}
+.narrative-experiment .figure-notes{padding:6px 0 0 20px}
+.narrative-experiment .figure-notes p{line-height:1.85}
+.narrative-experiment .experiment-instructions{margin-top:15px}
+.narrative-experiment .derivation-steps{display:block;max-width:960px}
+.narrative-experiment .derivation-step{grid-template-columns:32px 1fr;padding:15px 2px}
+.narrative-experiment .derivation-step p{font-size:13px}
+.narrative-experiment .figure-visuals .guided-controls{margin-bottom:13px}
+.narrative-experiment .extra.camera-details{margin:0 0 12px}
+.narrative-experiment .extra.camera-details>summary{font-weight:500;color:#46748d;font-size:12px}
+.narrative-experiment .extra.camera-details .controls{margin:8px 0}
+.narrative-experiment .demo-settings{margin:18px 0 0;border-top:1px solid #e3ebef}
+.narrative-experiment .demo-settings>summary{padding:13px 0;font-size:12px;color:#47738f}
+@media(min-width:1240px){.project-layout main{max-width:1210px}.narrative-experiment .space-svg{min-height:255px}}
+@media(max-width:1170px){.narrative-experiment .figure-layout{grid-template-columns:minmax(0,1fr)}.narrative-experiment .figure-notes{border-left:0;border-top:1px solid #e3ebef;padding:17px 0 0}}
+@media(max-width:620px){.narrative-experiment .space-svg{min-height:0}.narrative-experiment .surface-svg{min-height:0}.narrative-experiment .experiment-pair{grid-template-columns:minmax(0,1fr)}}
