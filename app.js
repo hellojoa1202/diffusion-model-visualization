@@ -1,10 +1,11 @@
 import {statistics,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js';
-const ko=new URLSearchParams(location.search).get('lang')==='ko';
+const ko=document.documentElement.lang==='ko';
 const T=(en,kr)=>ko?kr:en;
 document.documentElement.lang=ko?'ko':'en';
 const title=T('Geometry and Numerical Dynamics of Guided Diffusion','유도 확산의 궤적과 수치 적분');
 document.title=title;
 document.querySelector('#title').textContent=title;
+document.querySelector(ko?'#language-ko':'#language-en').setAttribute('aria-current','page');
 const c={count:2,gap:1.9,spread:.44,weight:2.4,target:'right',extra:1.4,region:-.6,seed:91};
 let r=.72, p=[.38,.5], initial=[-.12,.22], budget=24, method='heun', playing=false;
 const end=.985;
@@ -40,14 +41,14 @@ const copy=[
   '점들은 두 출구가 있는 홀을 움직이는 독립 보행자다. 목적지 선호는 군집 유도장, 경유지 선호는 영역 기울기에 대응한다. 얇은 선으로 근사 끝점과 기준 적분의 차이를 비교한다.']
 ];
 const formulas=[
- 'v<sub>gen</sub> = 3(x + s<sub>t</sub>)',
- 's<sub>g</sub> = s<sub>u</sub> + ω ∇ log p(c | x,t)',
- 'p̃<sub>t</sub> ∝ p<sub>t</sub> · p(c | x,t)<sup>ω</sup>',
- 's<sub>g</sub> = s<sub>u</sub> + ω ∇ log p(c | x,t) + λ ∇ log h(x)',
- 'ẍ = ∂<sub>t</sub>v + J<sub>v</sub>v',
- 'Euler · x + hv &nbsp; / &nbsp; Heun · x + h(v₁ + v₂)/2',
- 'MSE(ω,N) = mean ‖x<sub>solver</sub> − x<sub>ref</sub>‖²',
- 'v<sub>hall</sub> = v<sub>base</sub> + 3ω ∇ log p(c | x,t) + 3λ ∇ log h(x)'
+ '<msub><mi>v</mi><mi>gen</mi></msub><mo>=</mo><mn>3</mn><mo>(</mo><mi>x</mi><mo>+</mo><msub><mi>s</mi><mi>t</mi></msub><mo>)</mo>',
+ '<msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><msub><mi>s</mi><mi>u</mi></msub><mo>+</mo><mi>ω</mi><mo>∇</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>c</mi><mo>|</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo>',
+ '<msub><mi>p̃</mi><mi>t</mi></msub><mo>∝</mo><msub><mi>p</mi><mi>t</mi></msub><mo>·</mo><msup><mrow><mi>p</mi><mo>(</mo><mi>c</mi><mo>|</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo></mrow><mi>ω</mi></msup>',
+ '<msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><msub><mi>s</mi><mi>u</mi></msub><mo>+</mo><mi>ω</mi><mo>∇</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>c</mi><mo>|</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo><mo>+</mo><mi>λ</mi><mo>∇</mo><mi>log</mi><mi>h</mi>',
+ '<mi>ẍ</mi><mo>=</mo><msub><mo>∂</mo><mi>t</mi></msub><mi>v</mi><mo>+</mo><msub><mi>J</mi><mi>v</mi></msub><mi>v</mi>',
+ '<mtable columnalign="left"><mtr><mtd><mtext>Euler</mtext></mtd><mtd><mi>x</mi><mo>+</mo><mi>h</mi><mi>v</mi></mtd></mtr><mtr><mtd><mtext>Heun</mtext></mtd><mtd><mi>x</mi><mo>+</mo><mfrac><mi>h</mi><mn>2</mn></mfrac><mo>(</mo><msub><mi>v</mi><mn>1</mn></msub><mo>+</mo><msub><mi>v</mi><mn>2</mn></msub><mo>)</mo></mtd></mtr></mtable>',
+ '<mi>MSE</mi><mo>(</mo><mi>ω</mi><mo>,</mo><mi>N</mi><mo>)</mo><mo>=</mo><mi>mean</mi><msup><mrow><mo>‖</mo><msub><mi>x</mi><mi>solver</mi></msub><mo>−</mo><msub><mi>x</mi><mi>ref</mi></msub><mo>‖</mo></mrow><mn>2</mn></msup>',
+ '<msub><mi>v</mi><mi>hall</mi></msub><mo>=</mo><msub><mi>v</mi><mi>base</mi></msub><mo>+</mo><mn>3</mn><mi>ω</mi><mo>∇</mo><mi>log</mi><mi>p</mi><mo>+</mo><mn>3</mn><mi>λ</mi><mo>∇</mo><mi>log</mi><mi>h</mi>'
 ];
 const figTitles=[
  [['Density height','밀도 높이'],['Score and generation velocity','Score와 생성 속도']],
@@ -97,14 +98,10 @@ const notes=[
  T('The example illustrates a prescribed transport field for independent walkers. Walls are visual boundaries; the model includes destination and waypoint preferences.', '독립 보행자의 주어진 수송장을 그린 예시다. 벽은 시각적 경계이며, 모형에는 목적지와 경유지 선호를 적용한다.')
 ];
 function legend(items){return '<div class="legend">'+items.map(([text,color])=>'<span><i style="background:'+color+'"></i>'+text+'</span>').join('')+'</div>'}
-$('#index').innerHTML=labels.map(([en,kr],i)=>'<a href="#s'+i+'">'+(i===7?'':String(i+1).padStart(2,'0')+' · ')+T(en,kr)+'</a>').join('');
-$('#main').innerHTML='<h1>'+title+'</h1><p class="intro">'+T('An analytic Gaussian mixture for Chapters 6–7. Follow how conditioning changes a vector, where the resulting flow carries a sample, and how accurately a solver computes that endpoint.','6–7장의 유도 생성과 수치 샘플링을 하나의 해석적 가우시안 혼합 모형에서 비교한다. 조건이 벡터를 바꾸고, 그 벡터가 경로를 바꾸며, 적분기가 도착점을 얼마나 정확히 계산하는지 살펴본다.')+'</p><div class="sequence">'+[
- [0,'Start from the unconditional field','무조건부 속도장에서 시작','Density → score → guided motion','밀도 → score → 유도 속도'],
- [2,'Follow the guided samples','유도된 표본을 추적','Instantaneous tilt → condition interaction → trajectory','시각별 가중 밀도 → 조건 합성 → 궤적'],
- [5,'Measure the numerical error','수치 오차를 측정','Equal evaluation budgets → error surface','같은 평가 횟수 → 오차 표면']
-].map(([i,e,k,d,l])=>'<a href="#s'+i+'">'+T(e,k)+'<small>'+T(d,l)+'</small></a>').join('')+'</div>'+
-labels.map(([en,kr],i)=>'<section id="s'+i+'"><h2><span>'+(i===7?'':String(i+1).padStart(2,'0')+'.')+'</span>'+T(en,kr)+'</h2><div class="scene"><div><div class="controls">'+controls[i][0]+'</div><div class="plots">'+figTitles[i].map(([e,k],j)=>'<figure><figcaption>'+T(e,k)+'</figcaption><canvas id="p'+i+j+'" width="400" height="300" '+(j===1&&i<2?'data-point="probe"':i===4&&j===0?'data-point="start"':'')+' role="img" aria-label="'+T(e,k)+'"></canvas></figure>').join('')+'</div><div id="legend'+i+'"></div><div class="readout" id="read'+i+'"></div></div><div class="notes"><p>'+T(...copy[i])+'</p><p class="formula">'+formulas[i]+'</p><details><summary>'+T('Controls and derivation','세부 조절과 수식 해설')+'</summary><div class="controls">'+controls[i][1]+'</div><p>'+notes[i]+'</p></details></div></div></section>').join('')+
-'<section><details><summary>'+T('References and implementation','출처와 구현 방법')+'</summary><ul><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li><li>Lu et al. (2022), <a href="https://arxiv.org/abs/2206.00927">DPM-Solver</a></li><li>Ho & Salimans (2022), <a href="https://arxiv.org/abs/2207.12598">Classifier-Free Diffusion Guidance</a></li></ul><p>'+T('Analytic toy model, seeded shared samples, and browser-side numerical integration. Codex assisted with implementation and verification.','해석적 장난감 모형, 시드가 고정된 초기 표본, 브라우저 내 수치 적분. 구현 및 검증에 Codex 활용.')+'</p></details></section>';
+$('#contents').innerHTML=labels.map(([en,kr],i)=>'<a href="#s'+i+'"><span class="index-number">'+(i===7?T('Extension','확장'):String(i+1))+ '</span><span>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</span></a>').join('');
+$('#main').innerHTML='<p class="eyebrow">'+T('DIFFUSION GEOMETRY','확산의 기하')+'</p><h1>'+title+'</h1><p class="intro">'+T('An analytic Gaussian mixture for Chapters 6–7. Follow how conditioning changes a vector, where the resulting flow carries a sample, and how accurately a solver computes that endpoint.','6–7장의 유도 생성과 수치 샘플링을 하나의 해석적 가우시안 혼합 모형에서 비교한다. 조건이 벡터를 바꾸고, 그 벡터가 경로를 바꾸며, 적분기가 도착점을 얼마나 정확히 계산하는지 살펴본다.')+'</p><ol class="roadmap">'+labels.slice(0,7).map(([en,kr],i)=>'<li><a href="#s'+i+'">'+T(en,kr)+'</a></li>').join('')+'</ol>'+
+labels.map(([en,kr],i)=>'<section id="s'+i+'" class="guided-figures"><div class="section-heading"><span class="number">'+(i===7?T('Extension','확장'):String(i+1)+'.')+'</span><div><h2>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</h2></div></div><div class="figure-layout"><div class="figure-visuals"><div class="demo-bar">'+([1,3].includes(i)?play():'')+controls[i][0]+'</div><div class="paired">'+figTitles[i].map(([e,k],j)=>'<figure><figcaption class="graph-note">'+T(e,k)+'</figcaption><canvas id="p'+i+j+'" width="400" height="300" '+(j===1&&i<2?'data-point="probe"':i===4&&j===0?'data-point="start"':'')+' role="img" aria-label="'+T(e,k)+'"></canvas></figure>').join('')+'</div><div id="legend'+i+'"></div><div class="readout" id="read'+i+'"></div><details class="demo-settings"><summary>'+T('Controls and derivation','세부 조절과 수식 해설')+'</summary><div class="control-callout"><h3>'+T('Experiment settings','세부 조절')+'</h3><div class="controls">'+controls[i][1]+'</div></div><p class="math-reading derivation">'+notes[i]+'</p></details></div><div class="figure-notes"><p class="key-point">'+T(...copy[i])+'</p><div class="equations"><div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML">'+formulas[i]+'</math></div></div></div></div></section>').join('')+
+'<section class="course-references"><details class="reference-list"><summary>'+T('References and implementation','출처와 구현 방법')+'</summary><ul><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li><li>Lu et al. (2022), <a href="https://arxiv.org/abs/2206.00927">DPM-Solver</a></li><li>Ho &amp; Salimans (2022), <a href="https://arxiv.org/abs/2207.12598">Classifier-Free Diffusion Guidance</a></li></ul><p>'+T('Analytic toy model, seeded shared samples, and browser-side numerical integration. Codex assisted with implementation and verification.','해석적 장난감 모형, 시드가 고정된 초기 표본, 브라우저 내 수치 적분. 구현 및 검증에 Codex 활용.')+'</p></details></section>';
 const base=()=>({...c,weight:0,extra:0});
 const config=(w=c.weight,l=0)=>({...c,weight:w,extra:l});
 const fixedCloud=()=>startCloud(c);
@@ -400,9 +397,12 @@ document.addEventListener('click',e=>{
 const sections=[...document.querySelectorAll('section[id]')];
 function selectSection(){
   const active=sections.findLast(section=>section.getBoundingClientRect().top<innerHeight*.35)??sections[0];
-  document.querySelectorAll('#index a').forEach(a=>a.classList.toggle('active',a.hash==='#'+active.id));
+  document.querySelectorAll('#contents a').forEach(a=>{
+    if(a.hash==='#'+active.id)a.setAttribute('aria-current','location');
+    else a.removeAttribute('aria-current');
+  });
 }
 window.addEventListener('scroll',selectSection,{passive:true});
 selectSection();
-new ResizeObserver(()=>document.documentElement.style.setProperty('--head',$('header').offsetHeight+'px')).observe($('header'));
+new ResizeObserver(()=>document.documentElement.style.setProperty('--project-header-height',$('header').offsetHeight+'px')).observe($('header'));
 sync();schedule();
