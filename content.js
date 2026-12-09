@@ -21,7 +21,7 @@ export const formulas=[
 export const extraFormulas=["<msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mo>∇</mo><mi>log</mi><msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo>","<msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>ω</mi><mo>)</mo><msub><mi>s</mi><mi>u</mi></msub><mo>+</mo><mi>ω</mi><msub><mi>s</mi><mi>c</mi></msub>","<msub><mo>∂</mo><mi>t</mi></msub><mi>q</mi><mo>=</mo><mo>−</mo><mo>∇</mo><mo>·</mo><mo>(</mo><mi>q</mi><msub><mi>v</mi><mi>g</mi></msub><mo>)</mo>","<mi>cos</mi><mi>θ</mi><mo>=</mo><mfrac><mrow><mi>a</mi><mo>·</mo><mi>b</mi></mrow><mrow><mo>‖</mo><mi>a</mi><mo>‖</mo><mo>‖</mo><mi>b</mi><mo>‖</mo></mrow></mfrac>","<msub><mi>e</mi><mi>local</mi></msub><mo>≈</mo><mfrac><msup><mi>h</mi><mn>2</mn></msup><mn>2</mn></mfrac><mi>ẍ</mi>","<msub><mi>x</mi><mi>next</mi></msub><mo>=</mo><mfrac><msub><mi>α</mi><mi>next</mi></msub><msub><mi>α</mi><mi>now</mi></msub></mfrac><mi>x</mi><mo>+</mo><mo>(</mo><msub><mi>σ</mi><mi>next</mi></msub><mo>−</mo><mfrac><msub><mi>α</mi><mi>next</mi></msub><msub><mi>α</mi><mi>now</mi></msub></mfrac><msub><mi>σ</mi><mi>now</mi></msub><mo>)</mo><msub><mi>ε̂</mi><mi>now</mi></msub>","<mi>NFE</mi><mo>=</mo><mi>steps</mi><mo>×</mo><mi>evaluations</mi><mo>/</mo><mi>step</mi>",""];
 
 export const figTitles=[
- [['Density contours','확률밀도 등고선'],['Score and generation velocity','Score와 생성 속도']],
+ [['Unconditional trajectories · x,y,t','무조건부 입자 궤적 · x,y,t'],['Guided trajectories · x,y,t','조건부 입자 궤적 · x,y,t']],
  [['Classifier probability','군집 사후확률'],['Score and guidance vectors','Score와 유도 벡터']],
  [['Instantaneous tilted density','시각별 가중 밀도'],['Transported samples','ODE로 이동한 표본']],
  [['Weighted condition directions','가중 조건 벡터'],['Single vs combined condition','단일·복합 조건의 표본']],
@@ -102,5 +102,69 @@ export const explanations=[
    '오른쪽의 짧은 선은 각 보행자의 수치 끝점과 같은 속도장에서 촘촘히 계산한 끝점을 잇는다. NFE를 줄이면 같은 속도장 안에서 이 간격을 비교할 수 있고, 경유지를 옮기면 속도장과 기준 끝점도 함께 달라진다.'],
   ['This extension uses independent walkers in the same analytic field. The hall outline provides spatial context, while the destinations and regions enter the equation directly.',
    '이 예시는 동일한 해석적 속도장을 따르는 독립 보행자를 사용한다. 홀의 윤곽은 공간을 읽기 위한 표시이며, 식에 들어가는 조건은 목적지와 영역 선호다.']
+ ]
+];
+
+
+export const derivationSteps=[
+ [
+ ['Start from an exact VP mixture. At each time its score is the gradient of log probability density. The time-reversed probability-flow equation then defines a deterministic velocity.',
+  '해석적으로 계산되는 VP 혼합분포에서 출발한다. 각 시각의 Score는 로그 확률 밀도의 기울기다. 역방향 Probability Flow 방정식은 이를 결정론적 Velocity로 바꾼다.'],
+ ['A target class supplies the extra gradient of its posterior probability. The particle paths change because this correction enters the velocity at every instant, not only at the endpoint.',
+  '표적 클래스의 사후확률에 대한 로그 기울기가 추가된다. 이 보정은 끝점에서만이 아니라 매 순간 Velocity에 반영되므로 입자 궤적 자체가 달라진다.'],
+ ['For this particular VP model, the generation-clock field is 3(x+s). Adding a guidance score increment Δs adds 3Δs to that generation velocity.',
+  '이 VP 모형의 생성 시계에서는 Velocity가 3(x+s)이다. 따라서 Score에 Guidance 보정 Δs를 더하면 생성 속도에는 3Δs가 추가된다.']
+ ],
+ [
+ ['Bayes’ rule separates the conditional score into the unconditional score and the classifier log-posterior gradient.',
+  'Bayes 정리를 로그 미분하면 조건부 Score가 무조건부 Score와 Classifier 사후확률 기울기의 합으로 분해된다.'],
+ ['With exact mathematical oracles, the same increment equals the conditional score minus the unconditional score: CG and CFG give the same field at a matched scale.',
+  '정확한 수학적 Oracle에서는 같은 보정이 조건부 Score와 무조건부 Score의 차이가 된다. 따라서 동일한 강도에서 CG와 CFG가 만드는 이동장은 같다.'],
+ ['This equivalence does not imply equal learned errors. A separately trained classifier and a jointly trained conditional/unconditional network can approximate the oracles differently.',
+  '수학적 등가성이 실제 학습된 모델의 오차까지 같다는 뜻은 아니다. 별도 분류기와 조건부·무조건부 모델은 서로 다른 방식으로 Oracle을 근사한다.']
+ ],
+ [
+ ['The guided score is the log-gradient of an instantaneous reweighted density proportional to pₜ(x)pₜ(c|x)^ω.',
+  'Guided Score는 순간적으로 pₜ(x)pₜ(c|x)^ω에 비례하도록 가중한 밀도의 로그 기울기다.'],
+ ['But transported particles obey the continuity equation ∂ₜqₜ = −∇·(qₜv₍g₎). These particles remember the entire past guidance schedule.',
+  '반면 실제 입자들의 분포는 연속 방정식 ∂ₜqₜ = −∇·(qₜv₍g₎)을 만족한다. 입자는 그 시각까지의 Guidance 적용 이력을 반영한다.'],
+ ['The instantaneous tilt and the actual transported density therefore need not coincide; use the visual comparison rather than assuming they are identical.',
+  '그러므로 순간 재가중 밀도와 실제 수송된 밀도가 반드시 같지는 않다. 같은 것으로 가정하지 말고 두 그림을 비교해야 한다.']
+ ],
+ [
+ ['A set of synthetic preferences defines a product-of-experts density pₜ(x)∏hᵢ(x,t)^ωᵢ and a sum of weighted log-gradients.',
+  '합성 조건을 Product-of-Experts 형태 pₜ(x)∏hᵢ(x,t)^ωᵢ로 정의하면 가중 로그 기울기가 합으로 나타난다.'],
+ ['The inner product tests whether two gradient directions reinforce or oppose one another locally. Full cancellation also requires comparable vector magnitudes.',
+  '내적은 두 Gradient가 국소적으로 협력하는지 충돌하는지를 판단한다. 실제로 상쇄되려면 벡터 크기도 비슷해야 한다.'],
+ ['These synthetic conditions are a controlled demonstration, not a claim that arbitrary condition probabilities are statistically independent.',
+  '여기서 합성 조건은 통제된 시연용 정의이며 임의의 실제 조건들이 통계적으로 독립이라는 주장과는 구분한다.']
+ ],
+ [
+ ['For a solution dx/dt=v(x,t), the chain rule gives acceleration d²x/dt² = ∂ₜv + Jᵥv.',
+  '해가 dx/dt=v(x,t)를 만족하면 연쇄법칙으로 가속도 d²x/dt² = ∂ₜv + Jᵥv를 얻는다.'],
+ ['Normal acceleration bends the spatial trajectory, while tangential acceleration changes speed. Curvature alone is not a numerical error estimator.',
+  '법선 가속도는 공간 경로의 방향을 바꾸고 접선 가속도는 속력을 바꾼다. 곡률 하나만으로 수치 오차를 판단할 수는 없다.'],
+ ['Taylor expansion shows that the leading local Euler truncation error is (h²/2)a. This directly bridges trajectory geometry to integration accuracy.',
+  'Taylor 전개에서 Euler의 국소 절단 오차 선도항은 (h²/2)a이다. 이 관계가 경로 기하와 적분 정확도를 직접 연결한다.']
+ ],
+ [
+ ['Euler samples the field once at the start of a step. Heun uses a predictor and a corrected second evaluation to average two slopes.',
+  'Euler는 현재 기울기 한 번으로 이동한다. Heun은 예측점을 만든 뒤 한 번 더 기울기를 평가하고 두 값을 평균한다.'],
+ ['DPM-Solver-1 uses the linear/noise-prediction structure of this VP equation; it is not simply an arbitrary curved interpolation.',
+  'DPM-Solver-1은 이 VP 방정식의 선형항과 Noise Prediction 구조를 활용한다. 임의로 곡선을 보간하는 방법이 아니다.'],
+ ['Compare methods at equal numbers of function evaluations (NFE) and against the same sufficiently refined reference field.',
+  '공정한 비교를 위해 Step 수가 아니라 Function Evaluation 횟수(NFE)를 맞추고, 동일한 이동장의 정밀 기준해와 비교한다.']
+ ],
+ [
+ ['Fix initial samples. For each guidance strength, compute its own refined reference trajectory, since changing guidance changes the underlying ODE.',
+  '초기 표본을 고정한다. Guidance 강도가 달라지면 ODE도 달라지므로 각 강도마다 새로운 정밀 기준 궤적을 계산한다.'],
+ ['The mean squared gap to that matched reference isolates numerical endpoint error rather than measuring the intended shift of generated results.',
+  '같은 강도의 기준 궤적과 비교한 끝점 평균제곱오차는 Guidance가 의도한 생성 결과 변화와 수치 적분 오차를 구분한다.'],
+ ['Test whether solver ranking changes across strength and NFE. Do not presume that stronger guidance always creates larger numerical error.',
+  'Guidance 강도와 NFE가 달라질 때 Solver별 순위가 바뀌는지 검증한다. 강한 Guidance가 반드시 더 큰 수치 오차를 만든다고 가정하지 않는다.']
+ ],
+ [
+ ['Independent walkers make the same mathematics tangible: destination preference shifts paths, waypoint preference competes with it, and NFE controls integration precision.',
+  '독립 보행자에 적용하면 목적지 선호는 경로를 바꾸고 경유지 선호는 조건과 경쟁하며 NFE는 적분 정확도를 바꾼다.']
  ]
 ];
