@@ -58,11 +58,11 @@ export const chapters=[
   note:['All methods use the same initial samples and the same NFE. Each guidance strength has its own refined reference trajectory. The left axes are logarithmic and the right axes are linear.','세 방법 모두 같은 초기 표본과 같은 NFE 사용. 강도마다 해당 속도장의 정밀 기준을 다시 계산. 왼쪽 양축은 로그 눈금, 오른쪽 양축은 선형 눈금.']
  },
  {
-  name:['Guided routes through an exhibition hall','전시장 입구에서 두 관람 구역까지'],
-  purpose:["Follow visitors from a shared lobby through an information desk area toward two galleries, then compare the predicted routes and arrivals.", "입구 로비에서 출발한 관람객이 중앙 안내 지점을 지나 두 전시실로 갈라지는 과정. 선호 전시실이나 경유 조건을 바꾸면 경로와 도착 인원이 달라짐"],
-  plot:['Overhead route map with paired trajectory predictions','위에서 본 이동 통로와 동일 보행자의 경로 비교'],
-  guide:['Choose a gallery and replay with the information desk on and off. The counts in the marked destination zones update with the simulation clock. The outlined marker follows the same highlighted visitor in the refined run.','전시실을 고르고 안내 지점 경유를 켠 경우와 끈 경우를 재생해 비교. 도착 구역의 숫자는 현재 시각 기준이며, 테두리 점은 강조된 관람객의 정밀 기준 위치.'],
-  formula:'v(x,r) = 3[x + s(x,r) + Δs(x,r)]',
-  note:['The gallery preference changes the destination term. The information desk adds a time-limited position preference. Changing only the solver or NFE compares the numerical routes under the same conditions.','전시실 선택은 목적지 조건, 안내 지점 경유는 일정 시간 동안의 위치 선호를 바꿈. 적분기나 NFE만 바꾸면 동일한 조건에서 수치 경로 차이를 비교할 수 있음.']
+  name:['Extension · From condition composition to transport and numerical error','확장 · 조건 결합에서 확률 수송과 수치 오차까지'],
+  purpose:['Apply the same class and spatial guidance terms studied above to one shared noise ensemble. Compare how the vector field changes, how the entire distribution is transported, and how numerical errors emerge at fixed NFE.','앞에서 분석한 군집 조건과 공간 선호를 동일한 초기 잡음 표본에 적용한다. 조건별 속도장 변화, 입자 집합의 수송, 동일 NFE에서의 수치 오차를 하나의 연속 실험으로 연결한다.'],
+  plot:['Guidance field and counterfactual transport of a shared particle ensemble','Guidance 속도장과 동일 초기 입자 집합의 반사실적 수송 비교'],
+  guide:['First compare class-only versus class-plus-waypoint flows under the same refined solver. Next hold the condition fixed and change NFE or solver; the lower graphs separate changes caused by conditions from numerical error.','먼저 동일한 정밀 적분기에서 군집 조건만 적용한 경우와 경유 조건까지 더한 경우를 비교한다. 다음에는 조건을 고정한 채 NFE나 Solver를 바꾸어 조건 자체의 효과와 수치 오차를 아래 그래프에서 분리한다.'],
+  formula:'v(x,r) = 3[x + s(x,r) + ω∇log pᵣ(c|x) + λ(r)∇log h(x)]',
+  note:['The extra preference is a synthetic Gaussian potential h(x), not an obstacle, a physical crowd force, or a new learned classifier. The field, transported ensemble, conditional target share, and numerical error all use the same model and initial samples.','추가 선호는 합성 Gaussian Potential h(x)이며 장애물, 실제 군중의 물리력 또는 새로 학습한 분류기가 아니다. 이동장, 수송된 표본, 표적 비율, 수치 오차를 모두 동일한 모형과 초기 표본으로 계산한다.']
  }
 ];
