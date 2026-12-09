@@ -1,9 +1,9 @@
 import {statistics,guidanceTerms,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js';
-import {labels,formulas,figTitles,explanations} from './content.js';
+import {labels,formulas,extraFormulas,figTitles,explanations} from './content.js';
 const ko=document.documentElement.lang==='ko';
 const T=(en,kr)=>ko?kr:en;
 document.documentElement.lang=ko?'ko':'en';
-const title=T('Geometry and Numerical Dynamics of Guided Diffusion','유도 확산의 궤적과 수치 적분');
+const title=T('Geometry and Numerical Dynamics of Guided Diffusion','Guidance의 기하학과 수치적 동역학');
 document.title=title;
 document.querySelector('#title').textContent=title;
 document.querySelector(ko?'#language-ko':'#language-en').setAttribute('aria-current','page');
@@ -170,7 +170,7 @@ const controls=[
  [condition()+weight(),time()+probeControls()+modelControls(),false],
  [condition()+weight()+onset(),time()+sample(),false],
  [conditionCount()+condition()+weight(),time()+probeControls()+modelControls()+sample(),true],
- [condition()+weight()+conditionCount(),time()+initialControls(),false],
+ [condition()+weight()+conditionCount(),time()+initialControls()+nfe(),false],
  [nfe()+weight()+condition(),time()+initialControls()+conditionCount(),false],
  [solver()+nfe()+weight()+conditionCount(),condition()+sample(),false],
  [solver()+nfe()+condition()+weight()+conditionCount(),time()+sample(),false]
@@ -193,7 +193,8 @@ function experimentMarkup([en,kr],i){
    '</div>'+(usesStack(i)&&!visibleTerms?termSettings():'')+'</div><p class="math-reading derivation">'+T(...details)+
    '</p></details></div><div class="figure-notes"><h3>'+T(...heading)+'</h3><p class="key-point">'+T(...first)+
    '</p><div class="equations"><div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML">'+formulas[i]+
-   '</math></div></div><p class="math-reading">'+T(...second)+'</p></div></div></section>';
+   '</math></div>'+(extraFormulas[i]?'<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML">'+extraFormulas[i]+'</math></div>':'')+
+   '</div><p class="math-reading">'+T(...second)+'</p></div></div></section>';
 }
 
 $('#contents').innerHTML=labels.map(([en,kr],i)=>'<a href="#s'+i+'"><span class="index-number">'+(i===7?T('Extension','확장'):String(i+1))+ '</span><span>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</span></a>').join('');
@@ -330,7 +331,9 @@ function renderDensity(state){
  const guided=cached('guided-cloud',key(opts)+state.onset,()=>samples.map(x=>switchedPath(x,state)));
  const points=cloudAt(guided,r);
  const density=tiltedDensity(state), left=plot('20');
- heat(left,density.density,.55);axes(left);
+ const peak=Math.max(.35,...statistics([0,0],r,state).means.map(density.density));
+ surface(left,x=>density.density(x)/peak,22,96);
+ text(left,'p̃ₜ · '+T('height scale ','높이 환산 ')+f(peak),13,20);
  cloud(plot('21'),points,state);
  const measure=data=>{
    const center=mean(data);
@@ -373,7 +376,7 @@ function renderMulti(state){
    const dot=dotProduct(vectors[i],vectors[j]);
    const mag=norm(vectors[i])*norm(vectors[j]);
    const cos=mag>1e-8?dot/mag:0;
-   pairs.push((i+1)+'·'+(j+1)+' '+f(dot)+(mag<1e-8?'':cos>.1?T(' aligned',' 협력'):cos<-.1?T(' opposed',' 충돌'):T(' near perpendicular',' 거의 직교')));
+   pairs.push((i+1)+'·'+(j+1)+' '+f(dot)+' (cos θ '+(mag<1e-8?'—':f(cos,2))+')'+(mag<1e-8?'':cos>.1?T(' aligned',' 협력'):cos<-.1?T(' opposed',' 충돌'):T(' near perpendicular',' 거의 직교')));
  }
  $('#condition-evidence').textContent=pairs.length?T('Weighted dot products · ','가중 벡터 내적 · ')+pairs.join(' / '):
    T('Enable at least two conditions to compare their directions.','조건을 두 개 이상 켜면 방향 사이의 내적이 표시됩니다.');
@@ -401,7 +404,8 @@ function renderTrajectories(state){
  arrow(jac,origin,dyn.v,colors[2],gain);arrow(jac,origin,tangent,colors[1],gain);arrow(jac,origin,normal,colors[3],gain);
  dot(jac,origin,'#24313d',3);
  read(4,T('Speed ','속력 ')+f(speed)+' · '+T('Spatial curvature ','공간 곡률 ')+(speed<1e-6?'—':f(dyn.curvature))+
-   ' · ‖J‖F = '+f(dyn.jacobian)+' · '+T('normal acceleration ','수직 가속도 ')+f(norm(normal)));
+   ' · ‖J‖F = '+f(dyn.jacobian)+' · '+T('normal acceleration ','수직 가속도 ')+f(norm(normal))+
+   ' · '+T('Euler local term ','Euler 국소 오차 선도항 ')+f(.5*(end/state.budget)**2*norm(dyn.a),6));
 }
 
 function renderSolvers(state){

@@ -18,10 +18,12 @@ export const formulas=[
  '<mi>MSE</mi><mo>(</mo><mi>ω</mi><mo>,</mo><mi>N</mi><mo>)</mo><mo>=</mo><mi>mean</mi><msup><mrow><mo>‖</mo><msub><mi>x</mi><mi>solver</mi></msub><mo>−</mo><msub><mi>x</mi><mi>ref</mi></msub><mo>‖</mo></mrow><mn>2</mn></msup>',
  '<msub><mi>v</mi><mi>hall</mi></msub><mo>=</mo><msub><mi>v</mi><mi>base</mi></msub><mo>+</mo><mn>3</mn><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>w</mi><mi>i</mi></msub><mo>∇</mo><mi>log</mi><msub><mi>h</mi><mi>i</mi></msub>'
 ];
+export const extraFormulas=["<msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mo>∇</mo><mi>log</mi><msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo>","<msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>ω</mi><mo>)</mo><msub><mi>s</mi><mi>u</mi></msub><mo>+</mo><mi>ω</mi><msub><mi>s</mi><mi>c</mi></msub>","<msub><mo>∂</mo><mi>t</mi></msub><mi>q</mi><mo>=</mo><mo>−</mo><mo>∇</mo><mo>·</mo><mo>(</mo><mi>q</mi><msub><mi>v</mi><mi>g</mi></msub><mo>)</mo>","<mi>cos</mi><mi>θ</mi><mo>=</mo><mfrac><mrow><mi>a</mi><mo>·</mo><mi>b</mi></mrow><mrow><mo>‖</mo><mi>a</mi><mo>‖</mo><mo>‖</mo><mi>b</mi><mo>‖</mo></mrow></mfrac>","<msub><mi>e</mi><mi>local</mi></msub><mo>≈</mo><mfrac><msup><mi>h</mi><mn>2</mn></msup><mn>2</mn></mfrac><mi>ẍ</mi>","<msub><mi>x</mi><mi>next</mi></msub><mo>=</mo><mfrac><msub><mi>α</mi><mi>next</mi></msub><msub><mi>α</mi><mi>now</mi></msub></mfrac><mi>x</mi><mo>+</mo><mo>(</mo><msub><mi>σ</mi><mi>next</mi></msub><mo>−</mo><mfrac><msub><mi>α</mi><mi>next</mi></msub><msub><mi>α</mi><mi>now</mi></msub></mfrac><msub><mi>σ</mi><mi>now</mi></msub><mo>)</mo><msub><mi>ε̂</mi><mi>now</mi></msub>","<mi>NFE</mi><mo>=</mo><mi>steps</mi><mo>×</mo><mi>evaluations</mi><mo>/</mo><mi>step</mi>",""];
+
 export const figTitles=[
  [['Density height','밀도 높이'],['Score and generation velocity','Score와 생성 속도']],
  [['Classifier probability','군집 사후확률'],['Score and guidance vectors','Score와 유도 벡터']],
- [['Instantaneous tilted density','시각별 가중 밀도'],['Transported samples','ODE로 이동한 표본']],
+ [['Instantaneous tilted density (3D)','시각별 가중 밀도 (3D)'],['Transported samples','ODE로 이동한 표본']],
  [['Weighted condition directions','가중 조건 벡터'],['Single vs combined condition','단일·복합 조건의 표본']],
  [['Shared-start trajectories','같은 출발점의 시공간 궤적'],['Spatial Jacobian norm','공간 Jacobian 노름']],
  [['Solver trajectories','적분기별 궤적'],['Endpoint comparison','끝점 확대']],
@@ -44,13 +46,13 @@ export const explanations=[
    '왼쪽 높이는 현재 잡음 상태와 위치를 보고 계산한 표적 군집의 사후확률이다. 이미 높은 확률과, 확률을 가장 빨리 높이는 방향은 서로 다른 정보다. 오른쪽의 조건 벡터는 그 확률의 로그 기울기다.'],
   ['Blue is the base score, red is the weighted increment, and gold is their tip-to-tail sum. At a fixed point, switching the target changes the red and gold arrows. The score change enters generation velocity with a factor of 3.',
    '파랑은 기본 score, 빨강은 가중한 조건 벡터, 금색은 머리와 꼬리를 이어 더한 결과다. 위치를 고정하고 표적만 바꾸어 보면 빨강과 금색의 방향이 달라진다. score의 변화는 생성 속도에 3배로 반영된다.'],
-  ['Bayes’ rule gives ∇ log p(c | x,t) = sₜ(x | c) − sₜ(x). With ω = 1 the resulting score is the conditional score. At ω > 1 the increment extrapolates past that score.',
-   '베이즈 법칙으로 ∇ log p(c | x,t) = sₜ(x | c) − sₜ(x)를 얻는다. ω = 1일 때는 조건부 score가 되고, ω > 1일 때는 그만큼 더 같은 방향으로 외삽한다.']
+  ['Bayes’ rule gives ∇ log p(c | x,t) = sₜ(x | c) − sₜ(x). With ω = 1 the resulting score is the conditional score. At ω > 1 the increment extrapolates past that score. With exact conditional and unconditional scores, this is the same algebra as classifier-free guidance.',
+   '베이즈 법칙으로 ∇ log p(c | x,t) = sₜ(x | c) − sₜ(x)를 얻는다. ω = 1일 때는 조건부 score가 되고, ω > 1일 때는 그만큼 더 같은 방향으로 외삽한다. 정확한 조건부 score와 무조건부 score를 갖고 있다면 CFG의 조합식과 같다.']
  ],
  [
   ['One time slice and a history of motion','한 시각의 밀도와 누적된 이동'],
-  ['The left panel multiplies the base density at the displayed time by the class posterior raised to ω and normalizes the result. The intensity shows where that instantaneous distribution assigns density.',
-   '왼쪽은 현재 시각의 기본 밀도에 표적 사후확률의 ω제곱을 곱하고 전체 질량이 1이 되도록 정규화한 그림이다. 색이 진할수록 그 시각에 가중한 밀도가 높다.'],
+  ['The left panel multiplies the base density at the displayed time by the class posterior raised to ω and normalizes the result. The vertical height shows where that instantaneous distribution assigns density.',
+   '왼쪽은 현재 시각의 기본 밀도에 표적 사후확률의 ω제곱을 곱하고 전체 질량이 1이 되도록 정규화한 그림이다. 표면이 높은 곳일수록 그 시각에 가중한 밀도가 높다.'],
   ['The right panel starts from the same noisy draws and integrates their paths. Delaying guidance can leave the left picture unchanged at a later time while changing the right cloud. Watch the target share and spread separately: concentration in one class and spatial variation are different measurements.',
    '오른쪽은 같은 초기 표본들을 시간에 따라 옮긴 결과다. 유도 시작을 늦춰도 이후 같은 시각의 왼쪽 밀도는 같을 수 있지만, 오른쪽 표본은 그동안 다른 경로를 밟아 달라질 수 있다. 표적 비율과 산포를 각각 읽으면 군집 선택과 위치의 다양성을 구분할 수 있다.'],
   ['Once guidance is active, the displayed tilt has the guided score at that instant. For ω > 1 the entire tilted family need not satisfy the transport equation of the guided ODE. The comparison uses a common unconditional noisy initialization and the class-posterior threshold 0.5.',
@@ -71,8 +73,8 @@ export const explanations=[
    '세 곡선은 같은 점에서 출발하며, 세로축은 생성 시각이다. 강조한 궤적은 선택한 조건 조합을 적용한다. 나머지 두 곡선은 무조건부와 단일 군집 조건 ω = 1의 기준을 보여준다.'],
   ['On the right, a bright patch marks fast spatial variation of the field. At the moving marker, velocity points along the path. Normal acceleration describes how strongly it turns, and tangential acceleration changes its speed.',
    '오른쪽에서 색이 진한 곳은 위치에 따라 속도장이 크게 변하는 영역이다. 이동하는 점에서 속도는 경로의 접선 방향이다. 속도에 수직인 가속도 성분은 방향을 꺾고, 평행한 성분은 속력을 바꾼다.'],
-  ['Along a solution, acceleration is ∂ₜv + Jᵥv. The Jacobian term is the change from moving through the spatial field; the first term is the change at a fixed position. Spatial curvature equals the normal acceleration magnitude divided by speed squared. The heatmap shows the Frobenius norm of Jᵥ estimated by finite differences.',
-   '해를 따라 미분한 가속도는 ∂ₜv + Jᵥv다. 첫 항은 위치를 고정했을 때 시간에 따른 변화, 둘째 항은 점이 공간 속도장을 지나며 겪는 변화다. 공간 곡률은 수직 가속도 크기를 속력의 제곱으로 나눈 값이다. 열지도에는 수치 차분으로 구한 Jᵥ의 Frobenius 노름을 표시한다.']
+  ['Along a solution, acceleration is ∂ₜv + Jᵥv. The Jacobian term is the change from moving through the spatial field; the first term is the change at a fixed position. Spatial curvature equals the normal acceleration magnitude divided by speed squared. The heatmap shows the Frobenius norm of Jᵥ estimated by finite differences. The leading local Euler error term has magnitude h²‖ẍ‖/2 for a nominal step h. This scale describes one step near the marker.',
+   '해를 따라 미분한 가속도는 ∂ₜv + Jᵥv다. 첫 항은 위치를 고정했을 때 시간에 따른 변화, 둘째 항은 점이 공간 속도장을 지나며 겪는 변화다. 공간 곡률은 수직 가속도 크기를 속력의 제곱으로 나눈 값이다. 열지도에는 수치 차분으로 구한 Jᵥ의 Frobenius 노름을 표시한다. 한 스텝 크기가 h일 때 Euler 국소 오차의 선도항 크기는 h²‖ẍ‖/2다. 해당 값은 관측점 근처 한 스텝의 규모를 보여준다.']
  ],
  [
   ['Why the three steppers land differently','세 적분기의 끝점이 달라지는 이유'],
