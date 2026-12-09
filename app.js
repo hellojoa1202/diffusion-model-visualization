@@ -175,7 +175,6 @@ function section(chapter,i) {
 }
 $('#title').textContent=t(...title);
 document.title=t(...title);
-$(ko?'#language-ko':'#language-en').setAttribute('aria-current','page');
 $('#contents').innerHTML=short.map((label,i)=>'<a href="#s'+i+'"><span>'+digit(i)+'</span>'+
  t(...label.split('|'))+'</a>').join('');
 $('#main').innerHTML='<div class="opening"><h1>'+t(...title)+'</h1><p class="intro">'+
