@@ -1,5 +1,5 @@
-import { chapters, title } from './content.js?v=guided-lab-20261209';
-import { render, budgets, finish, names } from './plots.js?v=guided-lab-20261209';
+import { chapters, title } from './content.js?v=guided-3d-20261209';
+import { render, budgets, finish, names, timeFloor } from './plots.js?v=guided-3d-20261209';
 
 const ko=document.documentElement.lang==='ko';
 const t=(en,kr)=>ko?kr:en;
@@ -58,11 +58,15 @@ const conditionSettings=()=>'<div class="condition-settings">'+
  range('radius','Waypoint radius ρ','경유 영역 반경 ρ',.45,1.5,.01)+'</div>'+
  '<div data-min-count="3">'+range('leftWeight','03 · Left cluster weight','03 · 왼쪽 군집 강도',0,4,.1)+'</div></div>';
 const secondFig={
+  1:['Score vector addition','같은 관측점에서의 score 벡터 합성'],
+  4:['Tangent step in the sample plane','평면에서 본 접선 한 스텝'],
   2:['Delayed guidance','선택한 시각부터 유도'],
   3:['Endpoints from shared noise','같은 초기 잡음에서 나온 도착점'],
   5:['Endpoint error, magnified','기준점 주변 끝점 오차 확대']
 };
 const leftFig={
+  1:['3D target probability','3차원 목표 군집 확률'],
+  4:['3D space–time path','3차원 시공간 경로'],
   2:['Guidance from the start','처음부터 유도'],
   3:['Vector addition at the probe','관측점에서의 벡터 합성'],
   5:['Step construction','한 스텝의 계산 순서']
@@ -74,17 +78,20 @@ const short=['Paired paths|경로 비교','Guidance vectors|유도 벡터','Timi
  'Multiple conditions|다중 조건','Path geometry|경로 기하','A solver step|한 스텝 비교',
  'Error and budget|수치 오차','Crowd example|군중 예제'];
 function figure(i,j,label) {
-  const interactive=(j===0&&[0,1,3,4].includes(i));
+  const space=j===0&&[0,4].includes(i);
+  const threeD=space||i===2||(i===1&&j===0);
+  const interactive=(j===0&&[0,3].includes(i))||(j===1&&[1,4].includes(i));
   const hint=interactive?t('. Click to set the point. Coordinates are also available below.','. 클릭으로 점을 옮길 수 있으며 아래 좌표 조절도 가능합니다.'):'';
-  return '<figure><figcaption>'+label+'</figcaption><svg class="experiment-plot" id="plot-'+i+'-'+j+
-   '" viewBox="0 0 500 320" role="img" aria-label="'+label+hint+'"'+(interactive?' data-map':'')+'></svg></figure>';
+  return '<figure><figcaption>'+label+'</figcaption><svg class="experiment-plot'+(threeD?' three-d':'')+
+   '" id="plot-'+i+'-'+j+'" viewBox="0 0 500 '+(threeD?350:320)+'" role="img" aria-label="'+label+hint+'"'+
+   (interactive?' data-map="'+(space?'floor':'plane')+'"':'')+'></svg></figure>';
 }
 function section(chapter,i) {
   const paired=Boolean(secondFig[i]);
   const primary=primaryControls(i);
   const play=playable.has(i)?'<button type="button" data-play aria-pressed="false">'+t('Play','재생')+'</button>':'';
   return '<section class="experiment" id="s'+i+'"><div class="section-heading"><span class="chapter-number">'+digit(i)+
-   '</span><div><h2>'+t(...chapter.name)+'</h2><p>'+t(...chapter.question)+'</p></div></div>'+
+   '</span><div><h2>'+t(...chapter.name)+'</h2><p class="chapter-purpose">'+t(...chapter.purpose)+'</p></div></div>'+
    '<div class="toolbar">'+play+primary+'</div>'+(i===3?conditionSettings():'')+
    '<div class="experiment-layout"><div class="visual"><div class="figure-grid'+(paired?' pair':'')+'">'+
    figure(i,0,t(...(leftFig[i]??chapter.plot)))+(paired?figure(i,1,t(...secondFig[i])):'')+'</div>'+
@@ -192,8 +199,10 @@ sections.forEach((section,i)=>{
       const lens=map.getScreenCTM();
       if(!lens)return;
       const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(lens.inverse());
-      state[i].x=Math.round(Math.max(-2.8,Math.min(2.8,(p.x-250)/57))*100)/100;
-      state[i].y=Math.round(Math.max(-2.3,Math.min(2.3,(160-p.y)/57))*100)/100;
+      const [x,y]=map.dataset.map==='floor'?timeFloor(p.x,p.y):[(p.x-250)/57,(160-p.y)/57];
+      if(map.dataset.map==='floor'&&(Math.abs(x)>3.15||Math.abs(y)>3.15))return;
+      state[i].x=Math.round(Math.max(-2.8,Math.min(2.8,x))*100)/100;
+      state[i].y=Math.round(Math.max(-2.3,Math.min(2.3,y))*100)/100;
       stop(i);
       update(i);
       requestPlot(i);

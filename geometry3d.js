@@ -54,19 +54,68 @@ function spacetime({paths,frame,bound=3.5,yaw=35,tilt=25,count=24,selected=0,col
  s+=`<text x="16" y="375" fill="${INK}" font-size="10"><tspan fill="${timeInk||INK}">t = ${frame.time.toFixed(3)}</tspan> · #${selected+1}</text>`;
  return s;
 }
-function surface({density,t,yaw=35,tilt=25,bound=2.2,maxDensity=2,n=48,verticalLabel='density',color=BLUE,probe}){
- const B=bound,H=2.8,project=camera({bound:B,height:H,width:900,pixels:360,yaw,tilt}),grid=[];let peak=0;
- for(let j=0;j<=n;j++){grid[j]=[];for(let i=0;i<=n;i++){const x=-B+2*B*i/n,y=-B+2*B*j/n,p=density([x,y],t);peak=Math.max(peak,p);grid[j][i]=[x,y,p/maxDensity*H];}}
+const timeBound=3.15,timeHeight=5.8;
+function timeCamera(){return camera({bound:timeBound,height:timeHeight,width:500,pixels:350,yaw:34,tilt:23});}
+function timeFloor(x,y){
+ const project=timeCamera(),o=project([0,0,0]),u=project([1,0,0]),v=project([0,1,0]);
+ const a=u[0]-o[0],b=v[0]-o[0],c=u[1]-o[1],d=v[1]-o[1],det=a*d-b*c;
+ const p=x-o[0],q=y-o[1];
+ return [(p*d-q*b)/det,(a*q-c*p)/det];
+}
+function timePaths({series,r,end,current,contourLines=[],segment,trial}){
+ const B=timeBound,H=timeHeight,project=timeCamera(),z=r/end*H;
+ const point=({x,r})=>[...x,r/end*H];
+ let s=axes(project,B,H,'r',[[0,'0'],[H/2,(end/2).toFixed(2)],[H,end.toFixed(3)]],'#4b667a');
+ for(const item of series){
+  const trail=item.path.filter((p,i)=>i%3===0||i===item.path.length-1).map(point);
+  s+=path(trail,project,item.color+'90',1.8,'4 4');
+ }
+ s+=path([[-B,-B,z],[B,-B,z],[B,B,z],[-B,B,z],[-B,-B,z]],project,'#678396',1,'5 4');
+ if(contourLines.length){
+  const d=contourLines.map(([a,b])=>{
+   const p=project([...a,z]),q=project([...b,z]);
+   return 'M'+round(p[0])+','+round(p[1])+'L'+round(q[0])+','+round(q[1]);
+  }).join('');
+  s+=`<path d="${d}" stroke="#a9bac6" fill="none"/>`;
+ }
+ for(const [i,item] of series.entries()){
+  const trail=item.path.filter((p,j)=>p.r<r&&j%3===0).map(point);
+  s+=path([...trail,[...current[i],z]],project,item.color,2.8);
+  s+=dot([...current[i],z],project,item.color,4.6,true);
+ }
+ s+=dot(point(series[0].path[0]),project,INK,4.4,true);
+ if(segment){
+  const a=point(segment[0]),b=point(segment.at(-1)),guess=point(trial);
+  s+=path(segment.map(point),project,series.at(-1).color,3.8);
+  s+=path([a,guess],project,'#8b601b',2.3,'5 4')+path([guess,b],project,INK,1,'2 3');
+  s+=dot(b,project,series.at(-1).color,4.4,true)+dot(guess,project,'#8b601b',4,true);
+ }
+ return s;
+}
+function surface({density,t,yaw=35,tilt=25,bound=2.2,maxDensity=2,n=48,verticalLabel='density',color=BLUE,probe,points=[],filled=false,width=900,pixels=360}){
+ const B=bound,H=3.4,project=camera({bound:B,height:H,width,pixels,yaw,tilt}),grid=[];
+ for(let j=0;j<=n;j++){grid[j]=[];for(let i=0;i<=n;i++){const x=-B+2*B*i/n,y=-B+2*B*j/n,p=density([x,y],t);grid[j][i]=[x,y,p/maxDensity*H];}}
  let s=axes(project,B,H,verticalLabel,[[0,'0'],[H/2,(maxDensity/2).toFixed(2)],[H,maxDensity.toFixed(2)]]);
- for(const seg of contours(density,t,B,48))s+=path(seg.map(q=>[q[0],q[1],0]),project,'#b7c4ce',.7,'2 3');
- for(let j=0;j<=n;j++)s+=path(grid[j],project,color+'c0',.85);
- for(let i=0;i<=n;i++)s+=path(grid.map(row=>row[i]),project,'#5187a6a0',.65);
+ if(filled){
+  const cells=[];
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const corners=[grid[j][i],grid[j][i+1],grid[j+1][i+1],grid[j+1][i]];
+   const vertices=corners.map(project),depth=vertices.reduce((sum,p)=>sum+p[2],0)/4;
+   const height=corners.reduce((sum,p)=>sum+p[2],0)/(4*H);
+   cells.push({depth,height,vertices});
+  }
+  cells.sort((a,b)=>a.depth-b.depth);
+  for(const cell of cells)s+=`<polygon points="${cell.vertices.map(p=>round(p[0])+','+round(p[1])).join(' ')}" fill="${color}" fill-opacity="${.08+.49*cell.height}" stroke="${color}" stroke-opacity=".27" stroke-width=".55"/>`;
+ }else{
+  for(let j=0;j<=n;j++)s+=path(grid[j],project,color+'c0',.85);
+  for(let i=0;i<=n;i++)s+=path(grid.map(row=>row[i]),project,color+'a0',.65);
+ }
  if(probe){
   const z=density(probe,t)/maxDensity*H;
   s+=path([[...probe,0],[...probe,z]],project,INK,1,'3 3')+dot([...probe,z],project,INK,4,true);
  }
- s+=`<text x="20" y="344" fill="${INK}" font-size="10">t = ${t.toFixed(3)} · max ≈ ${peak.toFixed(3)}</text>`;
+ for(const p of points)if(p.every(x=>Math.abs(x)<=B))s+=dot([...p,0],project,color+'8f',1.8);
  return s;
 }
-const api={rotate,camera,sampleIds,vertices,contours,spacetime,surface};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LightGeometry3D=api;
+const api={rotate,camera,sampleIds,vertices,contours,spacetime,surface,timePaths,timeFloor};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LightGeometry3D=api;
 })(globalThis);

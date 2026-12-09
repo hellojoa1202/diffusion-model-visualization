@@ -210,3 +210,12 @@ footer ul { padding-left: 20px; }
   .figure-grid.pair { grid-template-columns: minmax(0,1fr); }
   .experiment-plot text { font-size: 16px; }
 }
+
+.chapter-purpose { color: #526773; font-size: 13px; }
+.experiment-plot.three-d { aspect-ratio: 500/350; background: #fbfdfe; }
+.experiment-plot.three-d text { font-size: 13px; }
+#s0 .figure-grid figure { max-width: 650px; }
+@media (max-width: 560px) {
+  .figure-grid.pair { grid-template-columns: minmax(0,1fr); }
+  .experiment-plot.three-d text { font-size: 16px; }
+}

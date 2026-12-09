@@ -3,34 +3,34 @@ export const title=['Geometry and Numerical Dynamics of Guided Diffusion','Guida
 export const chapters=[
  {
   name:['One start, two paths','같은 출발점에서 갈라지는 경로'],
-  question:['How does adding a target change where one noise sample goes?','같은 잡음 표본에 목표 군집을 지정하면 경로는 어디서 갈라질까?'],
-  plot:['Probability-flow paths in the sample plane','표본 평면에서 본 확률 흐름 ODE'],
-  guide:['Pick a starting point on the map or use the coordinates below it. Play to follow both paths from the same point.','지도에서 출발점을 찍거나 아래 좌표를 조절한 뒤 재생한다. 같은 출발점에서 두 점이 어디로 이동하는지 비교한다.'],
+  purpose:["Compare where guided and unguided paths separate in space–time.", "같은 출발점에서 기본 경로와 유도 경로가 갈라지는 시점과 위치 확인."],
+  plot:['Probability-flow paths in 3D space–time','3차원 시공간에서 본 확률 흐름 ODE'],
+  guide:['Pick a point on the bottom plane, then play. Both markers move along the same horizontal time slice.','상자 바닥에서 출발점을 찍고 재생. 같은 높이의 두 점이 시각 r에 각각 어디에 있는지 비교.'],
   formula:'d x / d r = v(x,r) = 3[x + s(x,r)]',
-  note:['The blue path uses the score of the whole mixture. The red path uses a score that favors the selected cluster. Gray contours show the original density at the displayed time.','파랑은 전체 혼합분포의 score, 빨강은 선택한 군집을 선호하도록 바꾼 score 사용. 회색 등고선은 현재 시각의 기본 밀도.'],
+  note:['Blue uses the mixture score and red adds the target preference. Height is generation time r. Gray contours show the base density in that time slice.','파랑은 혼합분포의 score, 빨강은 목표 조건을 더한 score. 높이는 생성 시각 r. 회색 등고선은 해당 시각의 기본 밀도.'],
   detail:['The model uses α(r) = exp[−3(1−r)] and σ² = 1−α². The generation clock r goes from the noisy end toward the data. Reversing the forward VP probability-flow ODE gives the factor 3 and the positive sign on the score here.','α(r) = exp[−3(1−r)], σ² = 1−α²인 VP 모형. 생성 시간 r은 잡음에서 데이터 쪽으로 증가. 정방향 확률 흐름 ODE의 시간을 뒤집으면 이 모형에서는 3(x+s)가 됨.']
  },
  {
   name:['From class probability to a direction','조건 확률이 이동 방향이 되는 과정'],
-  question:['At one location, which arrow does the target contribute?','한 위치에서 목표 조건이 추가하는 화살표는 어느 방향일까?'],
+  purpose:["Connect the slope of class probability to the direction of the guidance vector.", "목표 군집 확률이 높아지는 쪽과 유도 벡터의 방향 확인."],
   plot:['Class posterior and score-vector addition','목표 군집의 사후확률과 score 벡터 합성'],
-  guide:['Move the probe across the blue-to-red transition. Switch the target at the same point to see which arrow flips.','관측점을 파랑과 빨강의 경계 근처로 옮긴다. 같은 지점에서 목표 군집을 바꾸고 어느 화살표의 방향이 바뀌는지 확인한다.'],
+  guide:['Move the probe in the planar figure and switch the target. The surface marks the same point’s probability.','평면 그림에서 관측점을 옮기고 목표 군집 전환. 3차원 표면의 점은 같은 관측점의 목표 확률.'],
   formula:'s_g = s + ω∇ₓ log p(c | x,r)',
   note:['Redder background means greater target probability. The red arrow starts at the end of the base score and points in the direction that raises log target probability. The combined arrow starts at the probe.','배경이 붉을수록 목표 군집 확률이 높음. 파란 화살표 끝에서 출발하는 빨간 화살표는 목표 군집의 로그 확률이 증가하는 방향. 합성 score는 관측점에서 출발.'],
   detail:['Take the spatial gradient of log p(x|c) = log p(x) + log p(c|x) − log p(c). At ω = 1 this yields the conditional score. In the reverse-time ODE the score change adds 3ω∇ₓ log p(c|x,r) to the velocity.','Bayes 식 log p(x|c) = log p(x) + log p(c|x) − log p(c)의 공간 미분. ω = 1이면 조건부 score. 역시간 ODE에서는 속도에 3ω∇ₓ log p(c|x,r)가 더해짐.']
  },
  {
   name:['Strength and timing change the sample cloud','유도 강도와 시작 시점에 따른 분포 변화'],
-  question:['Does the last part of generation suffice to shift the whole cloud?','생성 후반에만 조건을 적용해도 같은 분포가 만들어질까?'],
+  purpose:["Compare final densities for early and delayed guidance using identical initial samples.", "같은 초기 표본에서 유도 시작 시점에 따른 최종 밀도와 도착 비율 확인."],
   plot:['The same noise samples with early vs. delayed guidance','같은 초기 표본에 처음부터 유도한 경우와 늦게 유도한 경우'],
   guide:['Keep ω fixed and delay the onset. Compare the proportion on the target side and the spread along the target side.','ω를 고정하고 유도 시작을 늦춰 본다. 목표 영역에 도착한 비율과 그 안에서 표본이 얼마나 퍼져 있는지 비교한다.'],
   formula:'p̃ᵣ(x) ∝ pᵣ(x) p(c | x,r)ᵠ',
-  note:['The formula gives the density whose spatial log-gradient is the guided score at one time. The dots follow the entire velocity history. Both maps end at the same time and use the same strength once guidance is active.','식은 해당 시각의 guided score를 로그 기울기로 갖는 재가중 밀도. 점은 시간에 따라 속도장을 적분한 도착 표본. 두 그림은 도착 시각과 유도 적용 후 강도가 같음.'],
+  note:['Both surfaces estimate the density of the final samples using the same smoothing and height scale. The formula describes reweighting at a fixed time. The plotted samples follow the full velocity history.','두 표면은 도착 표본의 밀도 추정값. 같은 평활화와 높이 눈금 사용. 식은 한 시각의 재가중 밀도이며, 그림은 전체 시간에 걸쳐 입자를 이동시킨 결과.'],
   detail:['A time-dependent family of tilted densities need not satisfy the continuity equation for this guided field. Even at ω = 1, exact conditional transport requires the correct conditional distribution at the noisy start and guidance throughout. The spread shown is RMS distance to the mean within the target region.','재가중 밀도를 시각마다 만든다고 그 밀도열이 이 유도장의 연속 방정식을 만족하는 것은 아님. ω = 1에서 정확한 조건부 수송을 얻으려면 시작 분포도 잡음 시점의 조건부 분포여야 하고, 전 구간에 적용해야 함. 산포는 목표 영역 표본의 평균점 기준 RMS 거리.']
  },
  {
   name:['More conditions, competing directions','조건 개수와 강도가 만드는 방향 변화'],
-  question:['What changes as one, two, or three conditions pull on the same point?','같은 위치에 조건을 1개, 2개, 3개로 늘리면 합성 방향은 어떻게 바뀔까?'],
+  purpose:["Check how the number, weights and radius of conditions affect the resultant direction and endpoints.", "조건 개수·강도·경유 반경에 따른 합성 방향과 도착 위치 확인."],
   plot:['Condition vectors at one probe and the guided endpoints','한 관측점의 조건 벡터와 유도 후 도착점'],
   guide:['Switch from 1 to 2 conditions and narrow the radius. Then add condition 3 and compare the endpoints. Filled circles grow where samples overlap. The number marks the count in a dense bin.','1개에서 2개로 바꾸고 경유 반경을 줄인 뒤 3번째 조건을 추가한다. 도착점이 많이 겹친 곳은 원이 커지고, 표시된 숫자로 표본 수를 읽을 수 있다.'],
   formula:'Δs = Σᵢ ωᵢ∇ₓ log hᵢ(x,r)',
@@ -39,16 +39,16 @@ export const chapters=[
  },
  {
   name:['Where the guided path bends','유도 경로는 어디에서 휘는가'],
-  question:['Where does the velocity at the current point become a poor guide to the next position?','어느 구간에서 현재 속도만으로 다음 위치를 예측하기 어려워질까?'],
+  purpose:["Locate where the guided path bends and compare it with a straight Euler step.", "유도 경로가 휘는 구간과 접선으로 한 스텝 이동했을 때의 오차 확인."],
   plot:['Local tangent, continuation, and a one-step prediction','현재 접선과 정밀 경로, 한 스텝 예측점'],
   guide:['Move the observation time. Compare the dashed Euler step with the solid curve to the same next time.','관측 시각을 움직인다. 현재 속도로 직진한 점선과 같은 다음 시각까지 적분한 실선을 비교한다.'],
   formula:'ẍ = ∂ᵣv + (∂ₓv)v',
-  note:['The green arrow shows the acceleration perpendicular to the instantaneous velocity. The highlighted curve extends to the same time as the dashed tangent step.','초록 화살표는 순간 속도에 수직인 가속도 성분. 강조된 곡선과 접선 점선은 같은 다음 시각까지의 이동을 표시.'],
+  note:['The 3D view shows time as height. The planar view shows perpendicular acceleration in green. The curve and the dashed tangent step both end at r+h.','3차원 그림의 높이는 시각. 평면의 초록 화살표는 속도에 수직인 가속도 성분. 곡선과 접선 점선은 모두 같은 시각 r+h에 도착.'],
   detail:['Along a path, the field can change because the time changes and because the particle moves through space. Expanding the next point gives x(r+h) = x(r) + hv + ½h²ẍ + O(h³). Perpendicular acceleration measures bending. The full acceleration contributes to Euler error.','속도장의 변화는 시간 자체의 변화와 입자 위치의 변화에서 함께 발생. x(r+h) = x(r) + hv + ½h²ẍ + O(h³). 수직 가속도는 휘어짐을, 전체 가속도는 Euler 국소 오차의 선도항을 결정.']
  },
  {
   name:['How three solvers take one step','세 적분기의 한 스텝 계산 방식'],
-  question:['With the same start and interval, what information does each method use?','출발점과 시간 간격이 같을 때 적분기마다 어떤 정보를 쓰는가?'],
+  purpose:["Compare the three solvers’ updates from the same point over the same time interval.", "같은 출발점·시간 간격에서 세 적분기의 계산 방식과 도착점 차이 확인."],
   plot:['Local construction and magnified endpoint offsets','한 스텝 계산 기하와 기준점 주변 확대'],
   guide:['Change h to separate the endpoints. Follow Heun’s second slope from the Euler trial point. Compare the endpoint errors in the table.','h를 바꿔 예측점 사이의 간격을 본다. Euler 시험점에서 시작하는 Heun의 두 번째 기울기를 따라가고 표에서 끝점 오차를 비교한다.'],
   formula:'k₁ = v(x,r),　k₂ = v(x + hk₁,r+h)',
@@ -57,7 +57,7 @@ export const chapters=[
  },
  {
   name:['Guidance strength meets evaluation budget','유도 강도와 계산 예산에 따른 오차'],
-  question:['At the same total evaluation budget, which solver tracks the reference most closely?','전체 평가 횟수가 같을 때 어느 적분기가 기준 경로의 도착점을 가장 잘 근사할까?'],
+  purpose:["Compare solver errors at equal field-evaluation budgets as guidance changes.", "같은 속도장 평가 횟수에서 유도 강도에 따른 적분기별 끝점 오차 확인."],
   plot:['RMS endpoint error versus field evaluations','속도장 평가 횟수에 따른 RMS 끝점 오차'],
   guide:['Change ω and select a budget. Compare each solid curve to its dashed ω = 0 counterpart and inspect the values at the selected budget.','ω와 평가 횟수를 바꾼다. 같은 색의 실선과 ω = 0 점선을 비교한 뒤 선택한 평가 횟수에서 오차를 읽는다.'],
   formula:'RMSE = √(mean ‖x_solver − x_ref‖²)',
@@ -66,7 +66,7 @@ export const chapters=[
  },
  {
   name:['A crowd with two possible exits','두 출구가 있는 군중 이동 예제'],
-  question:['Can the same controls explain changes in a simulated crowd’s route and arrival?','같은 조건과 적분기 조작으로 군중의 경로와 도착 위치 변화를 설명할 수 있을까?'],
+  purpose:["Track the effects of exit preference, a waypoint, and solver budget on the crowd’s paths.", "출구 선호·경유 조건·계산 예산에 따른 보행 경로와 도착 위치 변화 확인."],
   plot:['Overhead route map with paired trajectory predictions','위에서 본 이동 통로와 동일 보행자의 경로 비교'],
   guide:['Choose an exit and toggle the waypoint. Play the movement, then reduce NFE to see the solver separate from the refined reference.','출구를 고르고 경유 조건을 켠다. 이동을 재생한 뒤 NFE를 낮춰 선택한 적분기와 기준 경로가 벌어지는 지점을 본다.'],
   formula:'v(x,r) = 3[x + s(x,r) + Δs(x,r)]',

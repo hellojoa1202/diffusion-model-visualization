@@ -1,9 +1,12 @@
-import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale } from './model.js?v=guided-lab-20261209';
+import './geometry3d.js?v=guided-3d-20261209';
+import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale } from './model.js?v=guided-3d-20261209';
 
 export const finish=.985;
 export const budgets=[8,12,16,24,32,48,64,96];
 export const names=['Euler','Heun','DPM-Solver-1'];
 const methods=['euler','heun','dpm'];
+const G=globalThis.LightGeometry3D;
+export const timeFloor=G.timeFloor;
 const palette={base:'#2c6687',guide:'#a8444f',waypoint:'#15766e',opposed:'#805aa4',dpm:'#8b601b',ref:'#273746',muted:'#596f7e'};
 const solverColors=[palette.base,palette.guide,palette.dpm];
 const conditionColors=[palette.guide,palette.waypoint,palette.opposed];
@@ -74,29 +77,6 @@ function results(i,values){
   document.getElementById('result-'+i).innerHTML=values.map(([label,value,color])=>
     '<div style="--metric:'+(color??palette.ref)+'"><span>'+label+'</span><output>'+value+'</output></div>').join('');
 }
-function densityContours(s,r){
-  const columns=48, rows=32;
-  const grid=Array.from({length:columns+1},(_,i)=>Array.from({length:rows+1},(_,j)=>{
-    const x=i*500/columns, y=j*320/rows;
-    return {p:[x,y], density:Math.exp(statistics([(x-250)/57,(160-y)/57],r,s).logP)};
-  }));
-  const peak=Math.max(...grid.flat().map(q=>q.density));
-  return [.16,.38,.68].map(fraction=>{
-    const level=peak*fraction;
-    let segments='';
-    for(let i=0;i<columns;i++)for(let j=0;j<rows;j++){
-      const cell=[grid[i][j],grid[i+1][j],grid[i+1][j+1],grid[i][j+1]];
-      const edges=[];
-      for(let k=0;k<4;k++){
-        const a=cell[k],b=cell[(k+1)%4];
-        if((a.density>=level)===(b.density>=level))continue;
-        edges.push(add(a.p,scale(sub(b.p,a.p),(level-a.density)/(b.density-a.density))));
-      }
-      for(let k=0;k+1<edges.length;k+=2)segments+='M'+coord(edges[k])+'L'+coord(edges[k+1]);
-    }
-    return '<path d="'+segments+'" stroke="#9dafbb" stroke-width="1.2" fill="none"/>';
-  }).join('');
-}
 function clusters(s,r,t){
   return statistics([0,0],r,s).means.map((p,i)=>{
     const q=position(p);
@@ -110,9 +90,6 @@ function rate(points,s){
   return {share:n/points.length,spread};
 }
 const percent=x=>fmt(x*100,0)+'%';
-function paintCloud(points,s){
-  return points.map(x=>dot(position(x),2.6,statistics(x,finish,s).logClass>-Math.log(2)?palette.guide:palette.base,'none',.54)).join('');
-}
 function groupedEndpoints(points,s){
   const bins=new Map();
   for(const x of points){
@@ -150,27 +127,36 @@ function renderPaths(s,t){
   const plain=memo('path-plain',x,()=>solve(x,s,baseline,256));
   const guided=memo('path-guided',[x,conditions],()=>solve(x,s,conditions,256));
   const a=at(plain,r),b=at(guided,r);
-  map(0,0,sceneGrid()+memo('density-contours',r,()=>densityContours(s,r))+clusters(s,r,t)+axisLabels()+
-    poly(pathUntil(plain,r).map(position),palette.base,3)+poly(pathUntil(guided,r).map(position),palette.guide,3)+
-    dot(position(x),5,'white',palette.ref)+dot(position(a),5,palette.base,'white')+dot(position(b),5,palette.guide,'white'));
-  keys(0,[[t('Base flow','기본 경로'),palette.base],[t('Guided flow','조건부 유도 경로'),palette.guide],
-    [t('Shared start','공통 출발점'),palette.ref,'ring'],[t('Base density contours','기본 밀도 등고선'), '#9dafbb','ring']]);
+  const contourLines=memo('space-contours',r,()=>G.contours(x=>Math.exp(statistics(x,r,s).logP),r,3.15,32));
+  map(0,0,G.timePaths({
+    series:[{path:plain,color:palette.base},{path:guided,color:palette.guide}],
+    r,end:finish,current:[a,b],contourLines
+  }));
+  keys(0,[[t('Base flow','기본 경로'),palette.base],[t('Guided flow','유도 경로'),palette.guide],
+    [t('Shared start','공통 출발점'),palette.ref,'ring'],[t('Current time slice','현재 시각 단면'), '#678396','dashed']]);
   results(0,[[t('Generation time r','생성 시각 r'),fmt(r,3)],[t('Distance between current points','현재 두 점 사이 거리'),fmt(norm(sub(a,b)),3)]]);
 }
 function renderScore(s,t){
   const r=s.time, x=start(s), info=statistics(x,r,s);
   const delta=scale(info.guide,s.weight), total=add(info.score,delta);
-  const heat=memo('posterior',[r,s.target],()=>scalarHeat(p=>Math.exp(statistics(p,r,s).logClass)));
+  const probability=p=>Math.exp(statistics(p,r,s).logClass);
+  const heat=memo('posterior',[r,s.target],()=>scalarHeat(probability));
   const g=Math.min(30,92/Math.max(.01,norm(info.score),norm(delta),norm(total)));
   const origin=position(x), locate=v=>add(origin,[v[0]*g,-v[1]*g]);
   const b=locate(info.score);
-  map(1,0,heat+boundary(s,r)+axisLabels()+
+  map(1,0,G.surface({density:probability,t:r,bound:2.85,maxDensity:1,n:22,
+    color:palette.guide,verticalLabel:'p(c|x,r)',probe:x,filled:true,width:500,pixels:350}));
+  map(1,1,heat+boundary(s,r)+axisLabels()+
     arrow(origin,locate(total),palette.waypoint,3.5,'6 4')+arrow(origin,b,palette.base,2.8)+
     arrow(b,locate(total),palette.guide,2.8)+dot(origin,4.5,palette.ref,'white'));
   keys(1,[[t('Base score s','기본 score s'),palette.base],[t('Weighted class gradient','가중 조건 기울기'),palette.guide],
     [t('Combined score','합성 score'),palette.waypoint,'dashed']]);
   results(1,[[t('Target probability at probe','관측점에서의 목표 확률'),percent(Math.exp(info.logClass))],
     [t('Class arrow length in score units','조건 기울기의 크기'),fmt(norm(delta)),palette.guide]]);
+}
+function sampleDensity(points){
+  const h=.30, coefficient=1/(points.length*2*Math.PI*h*h);
+  return ([x,y])=>coefficient*points.reduce((total,[a,b])=>total+Math.exp(-((x-a)**2+(y-b)**2)/(2*h*h)),0);
 }
 function renderTiming(s,t){
   const starts=sample(2,s,128), conditions=[guide(s.target,s.weight)];
@@ -179,15 +165,24 @@ function renderTiming(s,t){
     s.onset===0?x:end(integrate(x,s.onset,Math.max(4,2*Math.ceil(64*s.onset)),options(s,baseline)))));
   const late=memo('cloud-late',[s.seed,s.onset,conditions],()=>plain.map(x=>
     s.onset===finish?x:end(integrate(x,finish,Math.max(4,2*Math.ceil(64*(finish-s.onset))),options(s,conditions),'heun',s.onset))));
-  const frame=sceneGrid()+boundary(s,finish)+clusters(s,finish,t);
-  map(2,0,frame+paintCloud(early,s));
-  map(2,1,frame+paintCloud(late,s));
+  const surfaces=memo('timing-surfaces',[s.seed,s.onset,conditions,t('en','ko')],()=>{
+    const density=[sampleDensity(early),sampleDensity(late)], bound=3;
+    let peak=0;
+    for(const fn of density)for(let j=0;j<=48;j++)for(let i=0;i<=48;i++){
+      peak=Math.max(peak,fn([-bound+2*bound*i/48,-bound+2*bound*j/48]));
+    }
+    const ceiling=Math.ceil(2*peak+.02)/2;
+    return density.map((fn,i)=>G.surface({density:fn,t:finish,bound,maxDensity:ceiling,n:28,
+      verticalLabel:t('Density','밀도'),color:palette.guide,points:i===0?early:late,filled:true,width:500,pixels:350}));
+  });
+  map(2,0,surfaces[0]);
+  map(2,1,surfaces[1]);
   const a=rate(early,s),b=rate(late,s);
   const spread=x=>x===null?'—':fmt(x,3);
   results(2,[[t('Target share · early → delayed','목표 영역 비율 · 처음 → 늦게'),percent(a.share)+' → '+percent(b.share),palette.guide],
     [t('Spread in target · early → delayed','목표 영역 산포 · 처음 → 늦게'),spread(a.spread)+' → '+spread(b.spread)]]);
-  keys(2,[[t('Target side: posterior > 0.5','목표 쪽 · 목표 확률 > 0.5'),palette.guide],
-    [t('Other side','반대쪽'),palette.base],[t('Equal class probability','군집 확률이 같은 경계'),'#788b98','dashed']]);
+  keys(2,[[t('Estimated endpoint density','도착점의 추정 밀도'),palette.guide],
+    [t('One shared vertical scale','두 그림의 세로 눈금 동일'),'#788b98','dashed']]);
 }
 function conditionsOf(s){
   return [guide('right',s.weight),region(s.radius,s.waypointWeight),guide('left',s.leftWeight)].slice(0,s.conditionCount);
@@ -232,7 +227,13 @@ function renderBend(s,t){
   const euler=add(now,scale(dyn.v,h));
   const next=path.filter(p=>p.r>r&&p.r<r+h).map(p=>position(p.x));
   const anchor=position(now), displayScale=Math.min(11,60/Math.max(.001,norm(normal)));
-  map(4,0,sceneGrid()+axisLabels()+poly(plain.map(p=>position(p.x)),palette.base,1.7,'5 5',.62)+
+  map(4,0,G.timePaths({
+    series:[{path:plain,color:palette.base},{path,color:palette.guide}],
+    r,end:finish,current:[at(plain,r),now],
+    segment:[{x:now,r},...path.filter(p=>p.r>r&&p.r<r+h),{x:exact,r:r+h}],
+    trial:{x:euler,r:r+h}
+  }));
+  map(4,1,sceneGrid()+axisLabels()+poly(plain.map(p=>position(p.x)),palette.base,1.7,'5 5',.62)+
     poly(path.map(p=>position(p.x)),palette.guide,2,'',.38)+
     poly(pathUntil(path,r).map(position),palette.guide,2.5)+
     poly([anchor,...next,position(exact)],palette.guide,4)+
