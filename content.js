@@ -10,8 +10,8 @@ export const researchQuestions = [
       "실험 01–02"
     ],
     title: [
-      "How does a condition become a direction?",
-      "조건은 어떻게 방향이 되는가?"
+      "Paths and score directions",
+      "경로와 score 방향"
     ],
     body: [
       "The paired paths show where a target changes the motion. The posterior surface and score arrows show how this change is computed at one point.",
@@ -25,8 +25,8 @@ export const researchQuestions = [
       "실험 03–04"
     ],
     title: [
-      "What changes with guidance timing and composition?",
-      "유도 시점과 조건 조합에 따라 무엇이 달라지는가?"
+      "Guidance timing and combined conditions",
+      "유도 시점과 조건 조합"
     ],
     body: [
       "Starting guidance at different times changes the endpoint cloud. Adding a waypoint or a second class preference connects the local sum of vectors to a change in that cloud.",
@@ -40,13 +40,66 @@ export const researchQuestions = [
       "실험 05–07"
     ],
     title: [
-      "How accurately can a solver follow the guided path?",
-      "적분기는 유도 경로를 얼마나 정확하게 따라가는가?"
+      "One-step error and full-run accuracy",
+      "한 스텝 오차와 전체 적분"
     ],
     body: [
       "A tangent step exposes local error. The next two experiments compare three ways of taking that step and measure accumulated error at equal evaluation budgets.",
       "현재 접선으로 한 스텝 이동한 점을 기준 경로와 비교하면 국소 오차를 볼 수 있습니다. 이어서 세 적분기의 한 스텝과 같은 평가 횟수에서 쌓인 오차를 비교합니다."
     ]
+  }
+];
+
+export const figureCues = [
+  {
+    0: ["Height is generation time. The two colored dots share one time slice. Click the floor to move their shared start.",
+      "높이는 생성 시각입니다. 두 색 점은 같은 시간 단면 위에 있습니다. 바닥을 클릭하면 공통 출발점이 옮겨집니다."]
+  },
+  {
+    0: ["The height at the marked probe is its probability of belonging to the selected cluster.",
+      "관측점에서의 표면 높이는 선택한 군집에 속할 확률입니다."],
+    1: ["Click to move the probe. The red log-probability correction starts at the blue tip, and green joins the probe to their sum.",
+      "평면을 클릭하면 관측점이 옮겨집니다. 파란 화살표 끝에서 빨간 로그 확률 보정항을 더하면 초록 점선과 같은 합을 얻습니다."]
+  },
+  {
+    0: ["Guidance acts throughout the run. The dots and density show the state at $r=0.985$.",
+      "전체 구간에 유도를 적용합니다. 점과 밀도는 $r=0.985$에서의 상태입니다."],
+    1: ["This run starts from the same 128 positions. The slider changes only the switch time.",
+      "같은 출발점 128개를 사용합니다. 슬라이더는 유도를 켜는 시각만 바꿉니다."]
+  },
+  {
+    0: ["Click to move the probe. The dark dashed arrow shows the sum of the active condition vectors.",
+      "평면을 클릭하면 관측점이 옮겨집니다. 진한 점선 화살표는 선택한 조건 벡터의 합입니다."],
+    1: ["Hollow points show base endpoints. Filled circles group nearby guided endpoints.",
+      "빈 점은 기본 경로의 도착점이고, 채운 원은 가까운 유도 도착점을 묶어 표시합니다."]
+  },
+  {
+    0: ["The red curve follows the refined flow. The straight segment takes one Euler step from the selected point.",
+      "빨간 곡선은 정밀 경로입니다. 직선은 선택한 위치에서 시작하는 Euler 한 스텝입니다."],
+    1: ["The gold endpoint and red reference share time $r+h$. Their dashed gap is the measured error.",
+      "금색 끝점과 빨간 기준점의 도착 시각은 $r+h$로 같습니다. 두 점을 잇는 점선의 길이가 한 스텝 오차입니다."]
+  },
+  {
+    0: ["The method buttons change the construction drawn here for the same starting point and time interval.",
+      "적분기 버튼을 바꾸면 같은 출발점과 시간 구간에서 다음 점을 구하는 과정이 달라집니다."],
+    1: ["The center marks the refined Heun endpoint. Each colored point uses the same interval.",
+      "중앙은 정밀 Heun의 끝점입니다. 세 색 점은 같은 시간 구간을 적분한 결과입니다."]
+  },
+  {
+    0: ["Filled dots mark the selected evaluation count. The log scale makes error ratios visible.",
+      "채운 점은 선택한 평가 횟수의 끝점 오차입니다. 로그 눈금에서 오차의 비율을 비교할 수 있습니다."],
+    1: ["The rightmost values match the selected dots in the budget plot.",
+      "이 그래프의 마지막 값은 계산 예산 그래프에서 선택한 점의 값과 같습니다."]
+  },
+  {
+    0: ["Green arrows show the extra direction introduced by the desk preference.",
+      "초록 화살표는 안내 지점 선호가 추가하는 방향입니다."],
+    1: ["The bold paths start at one lobby position. Their dashed gap links that visitor’s two positions at the current time.",
+      "굵은 두 경로는 로비의 한 점에서 출발합니다. 점선은 같은 관람객의 현재 시각 위치 두 곳을 잇습니다."],
+    2: ["Green compares desk off and on with refined Heun in both runs. Red compares solvers with the guidance held fixed.",
+      "초록선은 같은 정밀 Heun으로 안내 지점 선호 유무를 비교합니다. 빨간선은 유도 조건을 고정하고 적분기 차이를 잽니다."],
+    3: ["Each value is the RMS distance from the mean position of its own group.",
+      "각 곡선은 같은 경로 집단에서 평균 위치로부터 잰 RMS 거리입니다."]
   }
 ];
 
@@ -59,10 +112,6 @@ export const chapters = [
     purpose: [
       "The blue and red paths start from the same point in the noisy plane. The blue path follows the mixture score, while the red path adds a preference for the selected cluster. During playback, the two dots occupy one horizontal time slice, so their separation shows when the condition begins to change the particle’s position. Changing the target lets you compare which way the same starting point moves.",
       "파란 경로와 빨간 경로는 잡음이 큰 시점의 같은 위치에서 출발합니다. 파란 경로는 혼합분포의 score를 따라가고, 빨간 경로에는 선택한 군집의 선호가 더해집니다. 재생하면 두 점이 같은 높이의 시간 단면 위에서 움직이므로, 조건을 준 경로가 언제 어느 쪽으로 갈라지는지 볼 수 있습니다. 출발점을 그대로 두고 목표 군집을 바꾸면 도착 방향도 비교할 수 있습니다."
-    ],
-    controls: [
-      "Click the floor to move the shared start. Time moves the slice, and guidance strength changes the red path.",
-      "상자 바닥을 클릭하면 공통 출발점이 옮겨집니다. 시각은 단면을, 유도 강도는 빨간 경로를 바꿉니다."
     ],
     plot: [
       "Probability flow paths in 3D space–time",
@@ -91,10 +140,6 @@ export const chapters = [
       "The left surface gives the probability that an observation belongs to the chosen cluster. Clicking on the right moves the observation point in both figures, so you can compare the surface height with the direction and length of the added score vector at that position. With the point fixed, switching the target reverses the direction of the class contribution in this two-component model.",
       "왼쪽 표면의 높이는 관측점이 선택한 군집에 속할 사후확률입니다. 오른쪽 평면을 클릭하면 두 그림의 관측점이 함께 이동하므로, 같은 위치의 확률 높이와 score에 더하는 벡터의 방향·크기를 비교할 수 있습니다. 관측점을 고정한 채 목표를 바꾸면 두 군집 중 어느 쪽을 선호하느냐에 따라 조건 벡터의 방향이 반대로 바뀝니다."
     ],
-    controls: [
-      "Click the right plane to locate the probe on both figures.",
-      "오른쪽 평면을 클릭하면 두 그림의 관측점이 함께 움직입니다."
-    ],
     plot: [
       "Class posterior and score vector addition",
       "목표 군집의 사후확률과 score 벡터 합성"
@@ -121,10 +166,6 @@ export const chapters = [
     purpose: [
       "Both panels follow the same 128 starting samples to the displayed endpoint. On the left the target preference acts from the start. On the right it begins at the selected time, after the samples have already moved in the base field. With the strength fixed, delaying that switch shows how the time spent under guidance changes the endpoint density and the share of samples on the target side.",
       "두 그림은 같은 초기 표본 128개를 도착 시각까지 이동시킨 결과입니다. 왼쪽은 출발부터 목표 군집을 선호하고, 오른쪽은 기본 속도장을 따라가다가 지정한 시각부터 유도를 받습니다. 강도를 고정하고 오른쪽의 시작만 늦추면, 유도를 받는 구간의 길이에 따라 도착점의 밀도와 목표 영역에 모인 비율이 어떻게 변하는지 볼 수 있습니다."
-    ],
-    controls: [
-      "Both runs share the same samples and strength. The red bands show the times when guidance acts.",
-      "두 실험의 초기 표본과 유도 강도는 같습니다. 빨간 띠는 유도가 적용되는 시간 구간입니다."
     ],
     plot: [
       "Endpoint densities under early and delayed guidance",
@@ -154,10 +195,6 @@ export const chapters = [
       "A cluster preference contributes one vector at each position. Adding a waypoint gives the flow another direction, and adding the opposite cluster can cancel part of the first preference. The left panel shows the sum at one probe. On the right, matching starting samples make it possible to compare how the combined field changes the destination cloud.",
       "군집 하나를 선호하면 위치마다 그 조건의 벡터가 더해집니다. 경유 영역을 추가하면 안내 지점 쪽 성분이 생기고, 반대쪽 군집을 추가하면 처음의 선호가 일부 상쇄될 수 있습니다. 왼쪽에서는 관측점 하나에서 세 방향이 어떻게 합쳐지는지, 오른쪽에서는 같은 초기 표본이 합성 속도장을 따라 어디에 도착하는지 볼 수 있습니다."
     ],
-    controls: [
-      "The choices add the right cluster first, then the waypoint, then the left cluster. Each active weight can be set to zero.",
-      "오른쪽 군집, 경유 영역, 왼쪽 군집 순으로 조건이 추가됩니다. 각 강도를 0으로 두면 해당 조건만 끌 수 있습니다."
-    ],
     plot: [
       "Weighted condition vectors and guided endpoints",
       "가중 조건 벡터와 유도 후 도착점"
@@ -185,10 +222,6 @@ export const chapters = [
       "The red trajectory changes direction and speed as it follows the guided field. At the selected time, a tangent step uses only the current velocity, while the refined path continues to update it over the same interval. Moving the observation time changes which part of the path is enlarged, so you can compare where the tangent prediction stays close and where its endpoint moves away.",
       "빨간 궤적은 유도 속도장을 따라가며 방향과 속력이 변합니다. 선택한 시각에서 접선으로 한 스텝을 계산할 때는 그 순간의 속도를 구간 끝까지 사용합니다. 정밀 경로는 같은 구간 안에서도 위치와 시간이 달라질 때마다 속도를 갱신합니다. 관측 시각을 옮기면 경로의 어느 구간에서 두 끝점이 가까운지, 어느 구간에서 차이가 커지는지 볼 수 있습니다."
     ],
-    controls: [
-      "Observation time moves the highlighted interval of length $h=0.14$. Strength selects a different guided path.",
-      "관측 시각은 길이 $h=0.14$인 강조 구간을 옮깁니다. 강도를 바꾸면 유도 경로 자체가 달라집니다."
-    ],
     plot: [
       "Path geometry and a tangent step",
       "경로의 기하와 접선 한 스텝"
@@ -215,10 +248,6 @@ export const chapters = [
     purpose: [
       "The three solvers receive the same starting point, guided field and time interval. Selecting Euler, Heun or DPM-Solver-1 reveals the calculation that produces its next point. The plot on the right enlarges all three endpoints around the refined solution, so the distance to the center shows how much error each update leaves over that interval.",
       "세 적분기에 같은 출발점, 같은 유도 속도장, 같은 시간 간격을 줍니다. Euler, Heun, DPM-Solver-1 버튼을 선택하면 각 방법이 다음 위치를 어떻게 계산하는지 왼쪽에서 볼 수 있습니다. 오른쪽은 정밀 적분으로 얻은 도착점을 중심에 놓고 세 방법의 결과를 확대해 보여줍니다. 중심에서 각 색 점까지의 거리를 보면 같은 구간을 적분할 때의 오차를 비교할 수 있습니다."
-    ],
-    controls: [
-      "Step length changes the common interval. The method buttons share the same drawing scale for that interval.",
-      "스텝 간격은 세 방법에 함께 적용됩니다. 같은 구간에서 적분기를 바꿀 때 왼쪽 그림은 같은 배율을 씁니다."
     ],
     plot: [
       "One-step construction and endpoint offsets",
@@ -248,10 +277,6 @@ export const chapters = [
       "Here each solver follows the guided flow from the noisy start to the displayed endpoint. The left graph compares endpoint RMSE across evaluation budgets. The right graph opens up one of those runs in time, so you can see where it first departs from the reference and whether that difference persists at the endpoint. Varying guidance shows how the solver comparison changes with the field.",
       "여기서는 각 적분기가 잡음이 큰 시작 시각부터 도착 시각까지 유도 속도장을 따라갑니다. 왼쪽은 평가 횟수별 끝점 RMSE를, 오른쪽은 선택한 횟수로 계산한 경로의 시간별 위치 오차를 보여줍니다. 두 그래프를 함께 보면 정밀 경로와의 차이가 언제 나타나고 마지막까지 얼마나 남는지 볼 수 있습니다. 유도 강도를 바꾸면 비교하는 속도장이 달라질 때 오차가 어떻게 변하는지도 살펴볼 수 있습니다."
     ],
-    controls: [
-      "Strength changes the field and its reference. Selecting NFE highlights a budget on the left and shows its error over time on the right.",
-      "강도는 속도장과 기준 해를 바꿉니다. NFE를 고르면 왼쪽에서 그 예산이 강조되고 오른쪽에 해당 시간별 오차가 표시됩니다."
-    ],
     plot: [
       "Endpoint RMSE versus field evaluations",
       "속도장 평가 횟수에 따른 끝점 RMSE"
@@ -277,24 +302,20 @@ export const chapters = [
       "전시장 평면도에서 비교하는 안내 경로"
     ],
     purpose: [
-      "The exhibition hall places the two Gaussian centers at the galleries. The same 48 markers start in the lobby and follow the preference for Gallery A or B. Adding the information desk generates a second set of routes from the same starts. Playback shows when those routes bend toward the desk and how their positions and spread differ farther along the run.",
-      "전시장 예제에서는 두 가우시안 성분의 중심을 전시실 A와 B에 둡니다. 같은 관람객 표본 48개가 로비에서 출발해 선택한 전시실을 선호하는 속도장을 따릅니다. 안내 지점 선호를 켜면 같은 출발점에 두 번째 경로가 생깁니다. 재생하면 언제 안내 지점 쪽으로 경로가 휘고 나중에 표본들의 위치와 산포가 얼마나 달라지는지 볼 수 있습니다."
-    ],
-    controls: [
-      "Choose a gallery, toggle the desk preference and play. Additional settings contain time and solver controls.",
-      "전시실을 고르고 안내 지점 선호를 켜거나 끌 수 있습니다. 시각과 적분기는 추가 설정에서 조절합니다."
+      "The two Gaussian centers sit in the galleries. From the same 48 lobby starts, blue paths follow the chosen gallery preference and green paths also include the information desk. During playback, the route map and the two error curves use the same generation time. The highlighted visitor shows one pair of positions that contributes to the green curve.",
+      "두 가우시안 성분의 중심을 전시실 A와 B에 둡니다. 같은 로비 출발점 48개에서 파란 경로는 선택한 전시실을 선호하고, 초록 경로에는 안내 지점 선호가 더해집니다. 재생하면 평면도의 위치와 오른쪽 그래프의 표시점이 같은 시각으로 움직입니다. 굵게 표시한 한 관람객의 위치 차이는 초록 곡선을 계산하는 거리 중 하나입니다."
     ],
     plot: [
       "Visitor routes and guidance vectors",
       "관람객 궤적과 유도 벡터"
     ],
     guide: [
-      "With the desk preference on, the green correction points toward the center of the desk region during the middle of the run. On the route map the green positions can be compared with the blue positions at the same time. The room labels count markers currently inside the marked rectangular regions.",
-      "안내 지점 선호를 켜면 생성 구간 중간에 초록 유도 벡터가 안내 지점 쪽으로 향합니다. 왼쪽 경로 그림에서는 같은 시각의 초록 위치와 파란 위치를 비교할 수 있습니다. 전시실에 붙은 인원 수는 그 시각에 표시된 사각형 구역 안에 있는 표본을 센 값입니다."
+      "Keep the preferred gallery fixed and turn on the desk preference during playback. The two dots for the highlighted visitor move apart as the desk changes the field during the middle of the run. The room counts report how many markers occupy each rectangle at the current time. Field directions and position spread are available below the routes.",
+      "선호 전시실을 고정한 채 안내 지점 선호를 켜고 재생하면, 생성 중간에 속도장이 달라지면서 굵은 두 경로의 현재 위치가 떨어지는 모습을 볼 수 있습니다. 전시실 숫자는 현재 시각에 사각형 구역 안에 있는 표본 수입니다. 속도장 방향과 위치 산포는 경로 그림 아래를 펼치면 볼 수 있습니다."
     ],
     evidence: [
-      "The green curve measures the effect of adding the desk preference by comparing two refined paths for each start. The red curve measures numerical error against a refined path with the same preferences as the selected solver. With the desk turned off, the green difference is zero. With both preferences fixed, changing NFE affects the red error and leaves the refined routes used for the green curve fixed.",
-      "초록 곡선은 각 출발점에서 안내 지점 선호의 유무만 바꾼 두 정밀 경로의 차이를 나타냅니다. 빨간 곡선은 조건을 고정하고 선택한 적분기와 정밀 경로의 차이를 잽니다. 안내 지점 선호를 끄면 초록 곡선은 0이 됩니다. 선호를 고정한 채 NFE를 바꾸면 초록 곡선의 두 기준 경로는 그대로이고 빨간 수치 오차가 달라집니다."
+      "At each time, the green curve takes the root mean square of the 48 paired distances between the refined gallery-only and desk-guided runs. Turning off the desk makes these distances zero. The red curve pairs the selected solver with a fine Heun run of its own field. A change in the solver or evaluation count acts on this second comparison.",
+      "초록 곡선은 같은 시각에 두 정밀 경로의 위치를 출발점별로 짝지어, 거리 48개의 제곱평균제곱근(RMS)을 구합니다. 안내 지점 선호를 끄면 이 거리들은 0입니다. 빨간 곡선은 현재 유도 조건을 고정해 선택한 적분기와 더 촘촘한 Heun 해를 짝짓습니다. 적분기나 평가 횟수를 바꾸면 이 두 번째 비교에 반영됩니다."
     ],
     formula: tex`\begin{gathered}v=3[x+s+\Delta s]\\ \Delta s=\omega\nabla_x\log p_r(c\mid x)\\ {}+\lambda(r)\nabla_x\log h(x)\end{gathered}`,
     note: [

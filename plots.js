@@ -147,16 +147,17 @@ function renderScore(s,t){
   const delta=scale(info.guide,s.weight), total=add(info.score,delta);
   const probability=p=>Math.exp(statistics(p,r,s).logClass);
 
-  const g=Math.min(30,92/Math.max(.01,norm(info.score),norm(delta),norm(total)));
+  const g=Math.min(48,100/Math.max(.01,norm(info.score),norm(delta),norm(total)));
   const origin=position(x), locate=v=>add(origin,[v[0]*g,-v[1]*g]);
   const b=locate(info.score);
   map(1,0,G.surface({density:probability,t:r,bound:2.85,maxDensity:1,n:22,
     color:palette.guide,verticalLabel:'p(c|x,r)',probe:x,filled:true,width:500,pixels:350}));
   map(1,1,sceneGrid()+probabilityContours(s,r)+axisLabels()+
     arrow(origin,locate(total),palette.waypoint,3.5,'6 4')+arrow(origin,b,palette.base,2.8)+
-    arrow(b,locate(total),palette.guide,2.8)+dot(origin,4.5,palette.ref,'white'));
-  keys(1,[[t('Base score s','기본 score s'),palette.base],[t('Weighted class gradient','가중 조건 기울기'),palette.guide],
-    [t('Combined score','합성 score'),palette.waypoint,'dashed'],
+    arrow(b,locate(total),palette.guide,2.8)+dot(origin,4.5,palette.ref,'white')+
+    line([20,279],[70,279],palette.ref,1.5)+text(20,300,fmt(50/g,2)+t(' score units',' (score 단위)')));
+  keys(1,[[t('Base score s','기본 score s'),palette.base],[t('Weighted log-probability gradient ωG','가중 로그 확률 기울기 ωG'),palette.guide],
+    [t('Combined score s + ωG','합성 score s + ωG'),palette.waypoint,'dashed'],
     [t('Equal-probability lines','같은 확률을 잇는 선'),'#9baab2','dashed']]);
   results(1,[[t('Target probability at probe','관측점에서의 목표 확률'),percent(Math.exp(info.logClass))],
     [t('Weighted class vector length','가중 조건 벡터 길이'),fmt(norm(delta)),palette.guide]]);
@@ -539,19 +540,24 @@ function renderCrowd(s,t){
 
   const counts=galleryCounts(combinedAt),finalCounts=galleryCounts(combinedRef.map(end));
   let ensemble=galleryPlan(s,t,counts);
-  const step=2;
-  for(let i=0;i<starts.length;i+=8){
-    const remaining=combinedRef[i].filter((p,j)=>p.r>r&&j%4===0).map(p=>p.x);
-    ensemble+=poly([combinedAt[i],...remaining,end(combinedRef[i])].map(position),palette.waypoint,1,'3 4',.40);
-  }
+  const pairedVisitor=4;
   for(let i=0;i<starts.length;i++){
-    if(i%step===0){
+    if(i%2===0&&i!==pairedVisitor){
       ensemble+=poly(pathUntil(directRef[i],r).map(position),palette.base,1.05,'',.30);
-      ensemble+=poly(pathUntil(combinedRef[i],r).map(position),palette.waypoint,1.25,'',.43);
+      if(s.waypoint)ensemble+=poly(pathUntil(combinedRef[i],r).map(position),palette.waypoint,1.25,'',.43);
     }
-    const direct=position(directAt[i]),combined=position(combinedAt[i]);
-    ensemble+=dot(direct,2.3,palette.base,'none',.72)+dot(combined,2.65,palette.waypoint,'white',.90);
+    ensemble+=dot(position(directAt[i]),2.3,palette.base,'none',.70);
+    if(s.waypoint)ensemble+=dot(position(combinedAt[i]),2.65,palette.waypoint,'white',.86);
   }
+  // Keep the highlighted visitor paired to the same start through playback and toggles.
+  const direct=position(directAt[pairedVisitor]),combined=position(combinedAt[pairedVisitor]);
+  ensemble+=poly(pathUntil(directRef[pairedVisitor],r).map(position),'white',5)+
+    (s.waypoint?poly(pathUntil(combinedRef[pairedVisitor],r).map(position),'white',5):'')+
+    poly(pathUntil(directRef[pairedVisitor],r).map(position),palette.base,2.8);
+  if(s.waypoint)ensemble+=poly(pathUntil(combinedRef[pairedVisitor],r).map(position),palette.waypoint,2.8)+
+    '<g data-paired-gap="">'+line(direct,combined,'white',3.8)+line(direct,combined,palette.ref,1.25,'4 3')+'</g>'+
+    dot(combined,4.8,palette.waypoint,'white');
+  ensemble+=dot(direct,4.8,palette.base,'white')+dot(position(starts[pairedVisitor]),4.3,'white',palette.ref);
   map(7,1,ensemble);
 
   const timeline=Array.from({length:41},(_,i)=>i*finish/40);
@@ -563,42 +569,42 @@ function renderCrowd(s,t){
     };
   }));
   function plotTimeSeries(node,series,colors,title,yMax){
-    const left=66,right=767,top=32,bottom=222;
+    const left=62,right=473,top=39,bottom=254;
     const X=x=>left+(right-left)*x/finish;
     const Y=y=>bottom-(bottom-top)*y/yMax;
-    let output=rect(0,0,800,270,'#f8fafb');
+    let output=rect(0,0,500,320,'#f8fafb');
     for(let k=0;k<=4;k++){
       const y=yMax*k/4, tick=finish*k/4;
       output+=line([left,Y(y)],[right,Y(y)],'#dde6ec',.9)+text(left-9,Y(y)+4,fmt(y,3),palette.muted,'end');
-      output+=text(X(tick),245,fmt(tick,2),palette.muted,'middle');
+      output+=text(X(tick),277,fmt(tick,k===4?3:2),palette.muted,'middle');
     }
-    output+=text(20,21,title,palette.ref)+text(762,260,t('Generation time r','생성 시각 r'),palette.muted,'end');
+    output+=text(17,23,title,palette.ref)+text(473,303,t('Generation time r','생성 시각 r'),palette.muted,'end');
     const mark=X(r);
     output+=line([mark,top],[mark,bottom],'#98aab6',1,'4 4');
     series.forEach(({key,current},i)=>{
-      output+=poly(history.map((row,j)=>[X(timeline[j]),Y(row[key])]),colors[i],2.6);
-      output+=dot([mark,Y(current)],4.2,colors[i],'white');
+      output+='<g data-series="'+key+'">'+poly(history.map((row,j)=>[X(timeline[j]),Y(row[key])]),colors[i],2.6)+
+        dot([mark,Y(current)],4.2,colors[i],'white')+'</g>';
     });
     map(7,node,output);
   }
   const conditionEffect=ensembleRms(directAt,combinedAt),solverError=ensembleRms(approxAt,combinedAt);
   const directSpread=ensembleSpread(directAt),combinedSpread=ensembleSpread(combinedAt);
+  const distanceLimit=Math.max(1,...history.flatMap(p=>[p.conditionEffect,p.solverError]),conditionEffect,solverError);
   plotTimeSeries(2,[{key:'conditionEffect',current:conditionEffect},{key:'solverError',current:solverError}],[palette.waypoint,palette.guide],
-    t('RMS distance · desk effect and numerical error','RMS 거리 · 안내 지점 경유 효과와 수치 오차'),
-    Math.max(.04,conditionEffect,solverError,...history.flatMap(p=>[p.conditionEffect,p.solverError]))*1.10);
+    t('RMS position gap','위치 차이 RMS'),Math.ceil(distanceLimit*4)/4);
   plotTimeSeries(3,[{key:'directSpread',current:directSpread},{key:'combinedSpread',current:combinedSpread}],[palette.base,palette.waypoint],
-    t('Spread · gallery only vs gallery and desk','산포 · 전시실만 선택 vs 안내 지점 경유'),
+    t('Position spread','위치 산포'),
     Math.max(.2,directSpread,combinedSpread,...history.flatMap(p=>[p.directSpread,p.combinedSpread]))*1.08);
   results(7,[
+    [t('Desk effect (48 paired starts)','안내 지점 효과 · 출발점 48쌍'),fmt(conditionEffect,4),palette.waypoint],
+    [t('Solver RMSE (same field)','적분기 RMSE · 동일 속도장'),fmt(solverError,4),palette.guide],
     [t('Gallery A / B now','현재 전시실 A / B'),counts.join(' / ')+t(' visitors','명')],
-    [t('Gallery A / B at r = 0.985','r = 0.985에서 전시실 A / B'),finalCounts.join(' / ')+t(' visitors','명')],
-    [t('Desk preference effect (RMS)','안내 지점 경유 효과 (RMS)'),fmt(conditionEffect,4),palette.waypoint],
-    [t('Numerical RMSE at fixed conditions','동일 조건의 수치 RMSE'),fmt(solverError,4),palette.guide]
+    [t('Gallery A / B at r = 0.985','r = 0.985에서 전시실 A / B'),finalCounts.join(' / ')+t(' visitors','명')]
   ]);
-  keys(7,[[t('Gallery only','전시실 선호만'),palette.base],
-    [t('Gallery and optional desk preference','전시실 및 안내 지점 선호'),palette.waypoint],
-    [t('Projected remainder of selected paths','일부 관람객의 남은 경로'),palette.waypoint,'dashed'],
-    [t('Numerical error to the matched reference','같은 조건에서의 수치 오차'),palette.guide]]);
+  keys(7,[[t('Gallery-only route','전시실 선호 경로'),palette.base],
+    [t('Desk-guided route and its effect','안내 지점 선호 경로와 그 효과'),palette.waypoint],
+    [t('Gap for one matched visitor','한 관람객의 두 위치 차이'),palette.ref,'dashed'],
+    [t('Solver error','적분기 오차'),palette.guide]]);
 }
 const renderers=[renderPaths,renderScore,renderTiming,renderConditions,renderBend,renderStep,renderBudget,renderCrowd];
 export const render=(i,s,t)=>renderers[i](s,t);

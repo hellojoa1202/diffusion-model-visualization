@@ -10,7 +10,7 @@ Information System Laboratory, Seoul National University
 
 ### 0. Abstract
 
-This project follows a class preference from a change in the score at one point to a change in trajectories and the distribution of their endpoints. An analytic Gaussian mixture makes the class posterior and score available directly. The first experiments visualize the resulting vector addition and transport. The later experiments compare how Euler, Heun, and DPM-Solver-1 approximate the same guided flow, from a single step to a full run at equal evaluation budgets. The exhibition hall brings these comparisons together by adding a waypoint preference to a destination preference.
+This project follows a class preference from a change in the score at one point to a change in trajectories and their endpoint density. An analytic Gaussian mixture makes the posterior and score available directly. The first experiments connect score vectors to the paths they produce. The later experiments compare how Euler, Heun, and DPM-Solver-1 approximate a fixed guided flow, from one step to a full run at equal evaluation budgets. The exhibition hall brings the two comparisons together. Its route map pairs the same visitor across two guidance conditions, and its error graph also shows how closely a solver follows its own field.
 
 ### 1. Topic and mathematical background
 
@@ -23,20 +23,20 @@ This project follows a class preference from a change in the score at one point 
 | Experiment | What you can change and observe |
 | --- | --- |
 | 01 · Paired paths | Pick a shared start on the floor of the 3D plot. Change the target or strength and use playback or the time slider to compare the dots on one time slice. At zero strength the paths coincide. |
-| 02 · Score geometry | Click the plane to move the probe. Compare the target probability on the surface, the class correction and the combined score at the same point. |
+| 02 · Score geometry | Click the plane to move the probe and change the target or strength. The surface height gives the target probability. The weighted log-probability gradient joins the blue base arrow at its tip, and the dashed green arrow gives their sum. |
 | 03 · Guidance timing | Hold strength fixed and move the delayed onset. The time bars show when guidance acts. Compare the target counts and switch between the density map and the 3D surface. |
-| 04 · Multiple conditions | Add the right preference, waypoint, and left preference in sequence. Adjust their weights or the waypoint radius and compare the local vector sum with the full endpoint cloud. |
+| 04 · Multiple conditions | Select a named combination from the base field through all three conditions. Compare the local vector sum with the endpoint cloud. The weights and waypoint radius are in Additional settings and derivation. |
 | 05–06 · Path geometry and one step | Select a point on the path. Compare the tangent prediction with the refined curve and carry the same interval into the three solver constructions. |
 | 07 · Evaluation budget | Choose a strength and total field evaluation count. The left graph gives endpoint error across budgets. The right graph shows how position error develops for the selected budget. |
-| Extension · Exhibition hall | Choose a gallery, toggle the desk preference, and play. The lower curves quantify the desk effect and the integration error in the same spatial units. |
+| Extension · Exhibition hall | Choose a gallery, toggle the desk preference and play. Follow the highlighted pair from the same lobby position and read the two synchronized curves beside the map. The green curve compares preferences at a fixed solver, and the red curve compares solvers at fixed preferences. |
 
-The visible controls give the main comparisons. **Additional settings and derivation** contains coordinate sliders, optional controls, and the equations with their lecture references. The playback controls operate independently.
+The captions below each plot identify what to compare. The legend and numerical readouts sit below the figures. **Additional settings and derivation** contains coordinate sliders, optional controls and the equations with their lecture references. The playback controls operate independently. The exhibition hall also provides a separate view of the field directions and visitor spread.
 
 For a short walkthrough, follow experiments 02, 03, and 07 from the class gradient to the change in the endpoint density and then to the equal-budget solver comparison.
 
 ![Experiment 02 showing the target posterior surface and the addition of the base score and class gradient at one probe](figures/02-guidance-vectors.png)
 
-*Experiment 02. The surface height is class probability. The red correction starts at the tip of the blue base score.*
+*Experiment 02. The surface height is class probability. The red log-gradient correction starts at the tip of the blue base score. All three arrows share the displayed scale.*
 
 ![Animated experiment 03 showing the guided interval shrinking and the delayed endpoint cloud changing as the onset moves from 0 to 0.985](figures/03-guidance-timing.gif)
 
@@ -51,6 +51,7 @@ For a short walkthrough, follow experiments 02, 03, and 07 from the class gradie
 - **Analytic field.** [model.js](model.js) evaluates the noisy mixture, its posterior weights, its score and the guidance terms. The main mixture has centers $(-1.9,-0.32)$ and $(1.9,0.32)$ and a data component standard deviation of 0.44. Ensemble comparisons use seeded points drawn from the noisy marginal at $r=0$. The displayed run ends at $r=0.985$, with residual noise.
 - **Shared time grid.** The onset comparison uses 128 identical starts and 64 Heun steps in each run. The onset falls on the common grid. Each step evaluates the field belonging to its own interval. Both density views use Gaussian smoothing with bandwidth 0.30 and a fixed scale from 0 to 2. The map marks the class posterior boundary at 0.5.
 - **Solvers and error.** Euler and DPM-Solver-1 use one field evaluation per step. Heun uses two. DPM-Solver-1 integrates the linear VP term analytically and freezes the noise estimate within the step, giving the deterministic DDIM update on the same schedule and grid. The budget experiment uses 16 paired starts and a 768-step Heun reference computed separately in each field. It measures RMS Euclidean error in model coordinates.
+- **Exhibition hall.** The two reference runs use the same 48 seeded lobby starts and 160 Heun steps. The green curve is the RMS position gap between these matched reference pairs. The red curve uses the selected solver and the reference for its current guidance field. A bold pair on the map and the markers on both curves share the playback clock.
 - **Web implementation.** Both languages share the numerical model and plot code. SVG renders the plots and orthographic 3D views. KaTeX renders equations in the browser. To run locally, serve the repository root with `python3 -m http.server 8000` and open `http://localhost:8000/`. Run the numerical checks with `npm test`.
 
 ![Experiment 06 showing the Heun trial and correction and the magnified endpoint offsets of Euler, Heun and DPM-Solver-1](figures/06-solver-endpoints.png)
@@ -61,6 +62,7 @@ For a short walkthrough, follow experiments 02, 03, and 07 from the class gradie
 
 - **Timing changes the endpoint density.** At the default strength of 0.60, **118 of 128** samples (92%) finish in the target region when guidance starts at $r=0$. Starting at $r\approx0.816$ gives **80 of 128** (63%). The target region consists of endpoints with selected class posterior above 0.5. Both runs end with the same guidance strength, and their different histories account for the gap.
 - **Condition strength has a local geometric meaning.** Halving the waypoint radius multiplies its vector length by four at the same point and weight. Adding the opposite class can shorten the vector sum. The endpoint plot shows the accumulated effect of those local changes.
+- **The two gaps answer different questions.** At $r=0.80$ with Gallery B selected, enabling the desk gives a preference effect of **0.8157** and a solver RMSE of **0.0302** at 24 Heun evaluations. Turning the desk off makes the preference effect zero. The solver RMSE is **0.0331** under the remaining gallery preference. At fixed preferences, changing the budget changes the solver comparison.
 - **The solver ranking depends on the evaluation budget.** The table uses the default guidance strength of 1.60, the right target and the same 16 seeded starts. DPM-Solver-1 gives the smallest RMSE at 8 and 24 evaluations in this run. At 48 evaluations Heun gives the smallest RMSE. Heun’s second-order convergence describes refinement of a smooth ODE, while a finite budget also determines how many steps each method can take.
 
 | Field evaluations per path | Euler RMSE | Heun RMSE | DPM-Solver-1 RMSE |
@@ -68,6 +70,10 @@ For a short walkthrough, follow experiments 02, 03, and 07 from the class gradie
 | 8 | 0.279 | 0.689 | 0.172 |
 | 24 | 0.100 | 0.0882 | 0.0705 |
 | 48 | 0.0500 | 0.0213 | 0.0376 |
+
+![Exhibition hall with a highlighted pair of routes and two position-gap curves at the same generation time](figures/08-gallery-comparison.png)
+
+*Exhibition hall. The dashed segment links the two positions of one visitor. The green curve uses the paired gaps across all 48 starts.*
 
 ### 5. References
 
