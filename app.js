@@ -177,7 +177,7 @@ function experimentMarkup([en,kr],i){
   :i===2
   ?supportingPlot('cdf2','Do the same-time x marginals agree?','같은 시각의 x축 주변분포 비교','Dashed: CDF of the analytic tilt. Red: empirical CDF of transported samples. The vertical segment marks the largest gap on the integration grid.','점선은 재가중한 밀도의 누적분포, 빨강은 수송 표본의 경험 누적분포다. 세로 선은 수치 격자에서 두 곡선의 차이가 가장 큰 위치를 짚는다.')
   :i===5
-  ?supportingPlot('step5','A single step with the same h','같은 시간 간격에서의 한 스텝','Dashed: Euler trial. Heun averages the slope at the start and at that trial. This inset fixes the time interval; the main panels fix total NFE.','점선은 Euler 시험점이다. Heun은 출발점과 시험점의 기울기를 평균한다. 이 그림은 시간 간격을, 위의 끝점 비교는 총 NFE를 맞춘다.')
+  ?supportingPlot('step5','A single step with the same h','같은 시간 간격에서의 한 스텝','Heun averages the slope at the start and at the dashed Euler trial. The right plot magnifies the differences around the reference point. Both single-step plots fix h. The main comparison fixes total NFE.','Heun은 출발점과 점선으로 이은 Euler 시험점의 기울기를 평균한다. 오른쪽은 기준점 주변의 오차를 확대한다. 한 스텝 비교는 시간 간격을, 위의 끝점 비교는 총 NFE를 맞춘다.')
   :'';
  const setting='<details class="demo-settings"><summary>'+T('Controls and derivation','세부 조절과 수식 해설')+
   '</summary><div class="control-callout"><h3>'+T('Individual controls','세부 조절')+'</h3><div class="controls guided-controls">'+manual+
@@ -542,25 +542,33 @@ function drawSingleStep(state,opts,reference){
  const x=atTime(reference,begin).x;
  const outputs=methods.map((method,i)=>endpoint(integrate(x,finish,i===1?2:1,opts,method,begin)));
  const target=endpoint(integrate(x,finish,128,opts,'heun',begin));
- const scaleX=norm(sub(outputs[0],x)), maxShift=Math.max(.001,scaleX,...outputs.map(q=>norm(sub(q,x))),norm(sub(target,x)));
- const origin=[190,103], projected=q=>{
+ const errors=outputs.map(q=>norm(sub(q,target)));
+ const maxShift=Math.max(.001,...outputs.map(q=>norm(sub(q,x))),norm(sub(target,x)));
+ const origin=[160,106], projected=q=>{
    const d=sub(q,x);
    return [origin[0]+77*d[0]/maxShift,origin[1]-77*d[1]/maxShift];
  };
- line(ctx,[[45,103],[350,103]],'#dfe8ed');line(ctx,[[190,17],[190,190]],'#dfe8ed');
+ line(ctx,[[40,106],[280,106]],'#dfe8ed');line(ctx,[[160,25],[160,187]],'#dfe8ed');
  ctx.setLineDash([5,4]);line(ctx,[origin,projected(outputs[0])],colors[0],2);ctx.setLineDash([]);
  dot(ctx,origin,'#24313d',4);
  outputs.forEach((q,i)=>dot(ctx,projected(q),colors[i],5));
  const guide=projected(target);
  ctx.beginPath();ctx.arc(...guide,8,0,Math.PI*2);ctx.strokeStyle='#24313d';ctx.lineWidth=1.5;ctx.stroke();
- text(ctx,T('Start ','출발점 ')+pointText(x),45,208);
- text(ctx,'t = '+f(begin)+' → '+f(finish)+' · h = '+f(finish-begin),386,32);
- text(ctx,T('One-step error against the refined reference','한 스텝의 기준점까지 오차'),386,64);
+ text(ctx,T('Start ','출발점 ')+pointText(x),40,208);
+ text(ctx,'t = '+f(begin)+' → '+f(finish)+' · h = '+f(finish-begin),40,16);
+ const zoomOrigin=[443,106], radius=Math.max(1e-12,...errors)*1.16;
+ const zoomed=q=>[zoomOrigin[0]+65*(q[0]-target[0])/radius,zoomOrigin[1]-65*(q[1]-target[1])/radius];
+ text(ctx,T('Endpoint offsets from the reference','기준점 주변의 끝점 오차'),347,16);
+ line(ctx,[[367,106],[519,106]],'#dfe8ed');line(ctx,[[443,31],[443,181]],'#dfe8ed');
  outputs.forEach((q,i)=>{
-  dot(ctx,[392,90+i*27],colors[i],4);
-  text(ctx,names[i]+'  '+norm(sub(q,target)).toExponential(2),406,94+i*27);
+  line(ctx,[zoomOrigin,zoomed(q)],colors[i],1.5);
+  dot(ctx,zoomed(q),colors[i],4);
+  dot(ctx,[598,71+i*27],colors[i],4);
+  text(ctx,names[i]+'  '+errors[i].toExponential(2),612,75+i*27);
  });
- text(ctx,T('Reference: black outline','기준점은 검은 테두리'),386,186);
+ ctx.beginPath();ctx.arc(...zoomOrigin,3,0,Math.PI*2);ctx.strokeStyle='#24313d';ctx.lineWidth=1.5;ctx.stroke();
+ text(ctx,T('Zoom radius ','확대 반경 ')+radius.toExponential(2),347,208);
+ text(ctx,T('Reference: black outline','기준점은 검은 테두리'),592,176);
 }
 function renderSolvers(state){
  const opts=config(state),init=start(state);
