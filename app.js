@@ -1,6 +1,6 @@
-import { lectureNotes } from './lecture-notes.js?v=guided-notes-20261209';
-import { chapters, title } from './content.js?v=guided-notes-20261209';
-import { render, budgets, finish, names, timeFloor, bendPoint } from './plots.js?v=guided-notes-20261209';
+import { lectureNotes } from './lecture-notes.js?v=extension-synthesis-20261209';
+import { chapters, title } from './content.js?v=extension-synthesis-20261209';
+import { render, budgets, finish, names, timeFloor, bendPoint } from './plots.js?v=extension-synthesis-20261209';
 
 const ko=document.documentElement.lang==='ko';
 const t=(en,kr)=>ko?kr:en;
