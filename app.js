@@ -1,6 +1,6 @@
-import './geometry3d.js?v=20261209-v4-rebuild2';
-import {statistics,guidanceTerms,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js?v=20261209-v4-rebuild2';
-import {labels,formulas,extraFormulas,figTitles,explanations,derivationSteps,summaries} from './content.js?v=20261209-v4-rebuild2';
+import './geometry3d.js?v=20261209-linked-experiments1';
+import {statistics,guidanceTerms,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js?v=20261209-linked-experiments1';
+import {labels,formulas,extraFormulas,figTitles,explanations,derivationSteps,summaries} from './content.js?v=20261209-linked-experiments1';
 const ko=document.documentElement.lang==='ko';
 const T=(en,kr)=>ko?kr:en;
 document.documentElement.lang=ko?'ko':'en';
@@ -15,7 +15,7 @@ const states=Array.from({length:8},(_,i)=>({
   count:2,gap:1.9,spread:.44,weight:2.4,target:'right',seed:91,
   r:i===5?end:.72, px:.38,py:.5,ix:-.12,iy:.22,budget:24,method:'heun',
   onset:0, additional:i===7?'waypoint':'none', extraWeight:1.4,
-  cameraYaw:35,cameraTilt:25,selected:0,backgroundCount:24
+  cameraYaw:35,cameraTilt:25,selected:0,backgroundCount:24,stepTime:.68
 }));
 const playable=new Set([0,2,4,7]);
 const termColors=['#ac5156','#327966'];
@@ -31,7 +31,6 @@ const plot=id=>{
   return ctx;
 };
 const flat=([x,y])=>[200+x*53,150-y*43];
-const iso=([x,y],z=0)=>[200+39*x-24*y,217+12*x+13*y-z];
 function line(ctx,points,color='#cbd9e1',width=1){
   ctx.beginPath();
   points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
@@ -62,35 +61,6 @@ function heat(ctx,fn,max=1){
     ctx.fillStyle='rgba(50,117,157,'+(.85*Math.sqrt(value))+')';
     ctx.fillRect(i*10,j*10,10,10);
   }
-}
-function densitySurface(ctx,fn,{range=2.75,height=95,peak=1,levelLines=true}={}){
- const n=28;
- const at=k=>range*(2*k/n-1);
- const project=(x,y,z)=>iso([x,y],z);
- const columns=Array.from({length:n+1},(_,i)=>Array.from({length:n+1},(_,j)=>{
-   const x=at(i),y=at(j),raw=Math.max(0,fn([x,y]));
-   const value=Math.min(1,raw/Math.max(1e-10,peak));
-   return {x,y,value,pos:project(x,y,height*value)};
- }));
- const grid=[[-range,-range],[range,-range],[range,range],[-range,range]];
- line(ctx,[...grid,grid[0]].map(([x,y])=>project(x,y,0)),'#bacbd4',1);
- const faces=[];
- for(let i=0;i<n;i++)for(let j=0;j<n;j++)faces.push({i,j,depth:i+j});
- faces.sort((a,b)=>a.depth-b.depth);
- for(const {i,j} of faces){
-  const corners=[columns[i][j],columns[i+1][j],columns[i+1][j+1],columns[i][j+1]];
-  const mid=corners.reduce((x,p)=>x+p.value,0)/4;
-  ctx.beginPath();corners.forEach((p,k)=>k?ctx.lineTo(...p.pos):ctx.moveTo(...p.pos));ctx.closePath();
-  ctx.fillStyle='rgb('+Math.round(227-108*mid)+' '+Math.round(241-82*mid)+' '+Math.round(248-63*mid)+')';
-  ctx.fill();ctx.strokeStyle='#91aec0';ctx.lineWidth=.36;ctx.stroke();
- }
- for(const [x,y] of grid){line(ctx,[project(x,y,0),project(x,y,height)],'#dce5ea',.9);}
- if(levelLines){
-   ctx.setLineDash([3,4]);
-   line(ctx,[...grid,grid[0]].map(([x,y])=>project(x,y,height*.5)),'#96a9b4',1);
-   ctx.setLineDash([]);
- }
- text(ctx,'x',339,252);text(ctx,'y',95,258);text(ctx,'p',35,35);
 }
 function contours(ctx,fn,levels,color='#80a9bf'){
  const n=38,min=-3,max=3,step=(max-min)/n;
@@ -127,7 +97,7 @@ function endpointInset(ctx,reference,results){
 function chart(ctx,ys,budget){
   const log=ys.flat().map(v=>Math.log10(Math.max(1e-14,v)));
   const lo=Math.floor(Math.min(...log)),hi=Math.ceil(Math.max(...log))+.01;
-  const xy=(i,v)=>[59+i*43,250-(v-lo)*191/(hi-lo)];
+  const xy=(i,v)=>[59+301*Math.log(budgets[i]/budgets[0])/Math.log(budgets.at(-1)/budgets[0]),250-(v-lo)*191/(hi-lo)];
   for(let j=0;j<=4;j++){
     const v=lo+(hi-lo)*j/4;
     line(ctx,[xy(0,v),xy(7,v)]);text(ctx,v.toFixed(1),18,xy(0,v)[1]+4);
@@ -136,8 +106,8 @@ function chart(ctx,ys,budget){
     const points=ys[k].map((v,i)=>xy(i,Math.log10(Math.max(1e-14,v))));
     line(ctx,points,colors[k],2.3);points.forEach((pt,i)=>dot(ctx,pt,colors[k],budgets[i]===budget?5:3));
   });
-  budgets.forEach((n,i)=>text(ctx,String(n),51+i*43,271));
-  text(ctx,'log₁₀ MSE',12,34);text(ctx,'NFE',344,287);
+  budgets.forEach((n,i)=>text(ctx,String(n),xy(i,lo)[0]-6,271));
+  text(ctx,'log₁₀ MSE',12,34);text(ctx,'NFE · log',331,288);
 }
 
 function control(title,input) {
@@ -153,7 +123,7 @@ function select(key,en,kr,opts){
 const numberOptions=values=>values.map(n=>[n,n,n]);
 const time=()=>slider('r','Time','시각',0,end,.005);
 const cameraControls=()=>slider('cameraYaw','Camera rotation','카메라 회전',-180,180,1)+slider('cameraTilt','Camera elevation','카메라 높이',10,65,1);
-const pathControls=()=>slider('selected','Tracked particle','선택 입자',0,191,1)+select('backgroundCount','Background paths','배경 경로',[[12,'12','12'],[24,'24','24'],[48,'48','48'],[96,'96','96']]);
+const pathControls=()=>select('backgroundCount','Background paths','배경 궤적 개수',numberOptions([12,24,48,96]));
 const weight=()=>slider('weight','Guidance ω','유도 강도 ω',0,6,.2);
 const targetOptions=[['right','Right','오른쪽'],['left','Left','왼쪽']];
 const condition=()=>select('target','Target cluster','표적 군집',targetOptions);
@@ -164,16 +134,16 @@ const extraWeight=()=>slider('extraWeight','Second weight λ','두 번째 조건
 const nfe=()=>select('budget','Field evaluations (NFE)','속도장 평가 횟수 (NFE)',numberOptions(budgets));
 const solver=()=>select('method','Solver','적분기',methods.map((m,i)=>[m,names[i],names[i]]));
 const sample=()=>'<button type="button" data-seed>'+T('Resample starts','초기 표본 변경')+'</button>';
-const initial=()=>slider('ix','Initial x','출발 x',-3,3,.05)+slider('iy','Initial y','출발 y',-3,3,.05);
-const observation=()=>slider('px','Probe x','관측 x',-3,3,.05)+slider('py','Probe y','관측 y',-3,3,.05);
+const initial=()=>slider('ix','Initial x','출발 x',-3,3,.01)+slider('iy','Initial y','출발 y',-3,3,.01);
+const observation=()=>slider('px','Probe x','관측 x',-3,3,.01)+slider('py','Probe y','관측 y',-3,3,.01);
 const modelControls=()=>slider('gap','Mean separation','군집 간격',.7,2.4,.1)+slider('spread','Cluster width','군집의 폭',.24,.85,.01);
 const controls=[
- [time()+slider('selected','Particle #','선택 입자 #',0,159,1),condition()+weight()+modelControls()+sample()],
+ [time()+slider('selected','Particle #','선택 입자 #',0,159,1),condition()+weight()+cameraControls()+pathControls()+modelControls()+sample()],
  [condition()+weight(),time()+observation()],
  [weight()+condition(),time()+slider('onset','Guidance onset','유도 시작 시각',0,.95,.025)+sample()],
  [extra(),condition()+weight()+extraWeight()+observation()+time()],
- [weight(),time()+initial()+condition()+nfe()],
- [nfe()+weight(),initial()+condition()],
+ [weight()+slider('ix','Initial x','출발 x',-3,3,.01),time()+slider('iy','Initial y','출발 y',-3,3,.01)+condition()+nfe()],
+ [nfe()+weight(),initial()+condition()+slider('stepTime','Step start','한 스텝의 시작 시각',0,.9,.005)],
  [solver()+weight(),nfe()+condition()+sample()],
  [condition(),extra()+extraWeight()+time()+weight()+solver()+nfe()+sample()]
 ];
@@ -182,6 +152,10 @@ const legend=items=>'<div class="legend">'+items.map(([name,color])=>'<span><i s
 const diagram=(i)=>figTitles[i].map(([e,k],j)=>'<figure><figcaption class="graph-note">'+T(e,k)+'</figcaption>'+(i===0?'<svg id="p'+i+j+'" class="space-svg" viewBox="0 0 460 390" role="img" aria-label="'+T(e,k)+'"></svg>':(i===1&&j===0||i===2)?'<svg id="p'+i+j+'" class="surface-svg" viewBox="0 0 900 360" role="img" aria-label="'+T(e,k)+'"></svg>':i===4&&j===0||i===5&&j===0?'<svg id="p'+i+j+'" class="space-svg" viewBox="0 0 460 390" role="img" aria-label="'+T(e,k)+'"></svg>':'<canvas id="p'+i+j+'" width="400" height="300" '+(j===1&&i<2||i===3&&j===0?'data-point="probe"':i===4&&j===0?'data-point="start"':i===6&&j===0?'data-point="budget"':'')+' role="img" aria-label="'+T(e,k)+'"></canvas>')+'</figure>').join('');
 function equation(value){
  return '<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML">'+value+'</math></div>';
+}
+function supportingPlot(id,en,kr,captionEn,captionKr){
+ return '<figure class="slice-projection"><figcaption class="graph-note">'+T(en,kr)+'</figcaption><canvas id="'+id+
+  '" width="800" height="220" role="img" aria-label="'+T(en,kr)+'"></canvas><p class="caption">'+T(captionEn,captionKr)+'</p></figure>';
 }
 function experimentMarkup([en,kr],i){
  const [quick,manual]=controls[i], [heading,first,second,details]=explanations[i];
@@ -197,22 +171,28 @@ function experimentMarkup([en,kr],i){
   ['Choose destination and extra waypoint preferences, then inspect trajectory and endpoint errors at fixed NFE.','목적지 및 추가 경유지 조건을 고른 뒤 고정된 NFE에서 경로와 끝점 차이를 비교한다.']
  ][i];
  const subtext=T(...summaries[i]);
- const derivation=derivationSteps[i].map((step,j)=>'<div class="derivation-step"><span class="derivation-step-number">'+String(j+1).padStart(2,'0')+'</span><p>'+T(...step)+'</p></div>').join('');
- const math='<div class="equations">'+equation(formulas[i])+(extraFormulas[i]?equation(extraFormulas[i]):'')+'</div>';
- const visuals='<div class="figure-visuals"><div class="demo-bar guided-controls">'+button+quick+'</div>'+ (i===0?'<details class="extra camera-details"><summary>'+T('3D camera · trajectory display','3D 카메라 · 궤적 표시')+'</summary><div class="controls guided-controls">'+cameraControls()+select('backgroundCount','Background paths','배경 궤적 개수',[[12,'12','12'],[24,'24','24'],[48,'48','48'],[96,'96','96']])+'</div></details>':'')+'<div class="paired experiment-pair">'+diagram(i)+'</div>'+
- (i===0?'<figure class="slice-projection"><figcaption class="graph-note">'+T('Same-time x projection: empirical marginals','같은 시각의 x축 투영: 경험 주변분포')+'</figcaption><canvas id="projection0" width="800" height="220"></canvas><p class="caption">'+T('Blue: unconditional · Red: guided · Dashed: exact unconditional marginal. Each point in the two plots has the same initial identity.','파랑: 무조건부 · 빨강: Guided · 점선: 무조건부의 해석적 주변분포. 양쪽의 점은 동일한 출발 입자에 대응한다.')+'</p></figure>':'')+
- '<div id="legend'+i+'"></div><div class="readout" id="read'+i+'"></div></div>';
- const explanation='<div class="figure-notes"><h3>'+T('What is this experiment testing?','이 실험에서 확인할 질문')+'</h3><p class="key-point">'+T(...heading)+'</p>'+
- '<h3>'+T('How to read the figures','그림을 읽는 방법')+'</h3><p class="math-reading">'+T(...first)+'</p><p class="math-reading">'+T(...second)+'</p>'+
- '<h3>'+T('The mathematical reason','수학적 이유')+'</h3><p class="math-reading">'+T(...details)+'</p>'+math+'</div>';
+ const derivation=derivationSteps[i].map(step=>'<li>'+T(...step)+'</li>').join('');
+ const plots=i===0
+  ?supportingPlot('projection0','Same-time x projection','같은 시각의 x축 투영','Blue: unconditional · Red: guided · Dashed: analytic unconditional marginal.','파랑은 무조건부, 빨강은 유도 생성, 점선은 해석적 무조건부 주변밀도.')
+  :i===2
+  ?supportingPlot('cdf2','Do the same-time x marginals agree?','같은 시각의 x축 주변분포 비교','Dashed: CDF of the analytic tilt. Red: empirical CDF of transported samples. The vertical segment marks the largest gap on the integration grid.','점선은 재가중한 밀도의 누적분포, 빨강은 수송 표본의 경험 누적분포다. 세로 선은 수치 격자에서 두 곡선의 차이가 가장 큰 위치를 짚는다.')
+  :i===5
+  ?supportingPlot('step5','A single step with the same h','같은 시간 간격에서의 한 스텝','Dashed: Euler trial. Heun averages the slope at the start and at that trial. This inset fixes the time interval; the main panels fix total NFE.','점선은 Euler 시험점이다. Heun은 출발점과 시험점의 기울기를 평균한다. 이 그림은 시간 간격을, 위의 끝점 비교는 총 NFE를 맞춘다.')
+  :'';
+ const setting='<details class="demo-settings"><summary>'+T('Controls and derivation','세부 조절과 수식 해설')+
+  '</summary><div class="control-callout"><h3>'+T('Individual controls','세부 조절')+'</h3><div class="controls guided-controls">'+manual+
+  '</div></div><div class="derivation"><h3>'+T('Derivation','수식 해설')+'</h3><div class="equations">'+
+  (extraFormulas[i]?equation(extraFormulas[i]):'')+'</div><p class="math-reading">'+T(...details)+
+  '</p><ol class="slice-guide">'+derivation+'</ol></div></details>';
+ const visuals='<div class="figure-visuals"><div class="demo-bar guided-controls">'+button+quick+
+  '</div><div class="paired experiment-pair">'+diagram(i)+'</div><div id="legend'+i+'"></div><div class="readout" id="read'+i+'"></div>'+plots+setting+'</div>';
+ const explanation='<div class="figure-notes"><h3>'+T(...heading)+'</h3><p class="key-point">'+T(...first)+
+  '</p><div class="equations">'+equation(formulas[i])+'</div><p class="math-reading">'+T(...second)+
+  '</p><p class="plot-guide">'+T(...instructions)+'</p></div>';
  return '<section id="s'+i+'" class="guided-figures narrative-experiment"><div class="section-heading"><span class="number">'+
- (i===7?T('Extension','확장'):String(i+1)+'.')+'</span><div><h2>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</h2>'+
- '<p class="experiment-summary">'+subtext+'</p></div></div>'+
- '<ol class="experiment-instructions"><li>'+T(...instructions)+'</li><li>'+T('Change the controls and check the quantitative readout rather than judging the picture alone.','변수를 조절하고 그림만이 아니라 정량적 결과도 함께 확인한다.')+'</li></ol>'+
- '<div class="figure-layout">'+visuals+explanation+'</div>'+
- '<div class="mathematical-derivation"><h3>'+T('Derivation & interpretation: step by step','수학적 유도와 해석: 단계별 연결')+'</h3>'+
- '<div class="derivation-steps">'+derivation+'</div><p class="math-bridge">'+T('Use the same variables as in the interactive plots; an exact identity and a numerical approximation are not interchangeable.','위 시각화의 변수와 연결해 읽는다. 정확한 수학적 항등식과 수치 근사는 구분해야 한다.')+'</p></div>'+
- '<details class="demo-settings"><summary>'+T('Advanced parameters & implementation','추가 변수 및 구현 방법')+'</summary><div class="control-callout"><div class="controls guided-controls">'+manual+'</div></div></details></section>';
+  (i===7?T('Extension','확장'):String(i+1)+'.')+'</span><div><h2>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+
+  '</h2><p class="experiment-summary">'+subtext+'</p></div></div><div class="figure-layout">'+visuals+explanation+'</div></section>';
+
 }
 
 $('#contents').innerHTML=labels.map(([en,kr],i)=>'<a href="#s'+i+'"><span class="index-number">'+(i===7?T('Extension','확장'):String(i+1))+ '</span><span>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</span></a>').join('');
@@ -250,7 +230,7 @@ const endpoint=path=>path.at(-1).x;
 const trajectory=(point,opts,method='heun',n=1024)=>integrate(point,end,n,opts,method);
 const f=(n,d=3)=>Number(n).toFixed(d);
 const pointText=x=>'('+x.map(v=>f(v,2)).join(', ')+')';
-const read=(i,s)=>$('#read'+i).textContent=(i===6?'':'t = '+f(states[i].r,3)+' · ')+s;
+const read=(i,s,time=states[i].r)=>$('#read'+i).textContent=(i===6?'':'t = '+f(time,3)+' · ')+s;
 const makeLegend=(i,items)=>$('#legend'+i).innerHTML=legend(items);
 const pairLegend=(i,items)=>makeLegend(i,items.map(([en,kr],j)=>[T(en,kr),colors[j]]));
 const solverLegend=names.map((name,i)=>[name,colors[i]]);
@@ -292,38 +272,6 @@ const cloudAt=(paths,r)=>paths.map(path=>atTime(path,r).x);
 const dotProduct=(a,b)=>a[0]*b[0]+a[1]*b[1];
 const vectorGain=(...vectors)=>Math.min(38,75/Math.max(1,...vectors.map(norm)));
 
-function drawTimeCube(ctx,project){
- ctx.strokeStyle='#cad5dc';ctx.lineWidth=.9;
- const corners=[[-2.7,-2.7],[2.7,-2.7],[2.7,2.7],[-2.7,2.7]];
- for(const z of [0,end]){
-   line(ctx,[...corners,corners[0]].map(x=>project({x,r:z})),'#dce4e9',.9);
- }
- for(const pt of corners)line(ctx,[project({x:pt,r:0}),project({x:pt,r:end})],'#dce4e9',.9);
- for(const tick of [0,.25,.5,.75,1]){
-  const q=project({x:[-2.7,-2.7],r:tick*end});
-  text(ctx,tick.toFixed(2),q[0]-24,q[1]+3,'#708491');
- }
-}
-function drawTimeSlice(ctx,project,r){
- const rect=[[-2.7,-2.7],[2.7,-2.7],[2.7,2.7],[-2.7,2.7]];
- ctx.setLineDash([4,4]);
- line(ctx,[...rect,rect[0]].map(x=>project({x,r})),'#4a8a82',1.1);
- ctx.setLineDash([]);
-}
-function spaceTrails(ctx,paths,r,options={}){
- const project=q=>iso(q.x,130*q.r);
- drawTimeCube(ctx,project);drawTimeSlice(ctx,project,r);
- paths.forEach((path,i)=>{
-   const now=atTime(path,r);
-   const sequence=path.filter((q,j)=>q.r<=r&&j%Math.max(1,Math.floor(path.length/80))===0).map(project);
-   sequence.push(project(now));
-   const ink=options.color??colors[i%colors.length];
-   line(ctx,sequence,ink,i===0?1.9:.65);
-   dot(ctx,project(now),ink,i===0?4.2:2.4);
-   if(i===0){dot(ctx,project(path[0]),'#24313d',3.2);}
- });
- text(ctx,'t',38,10);text(ctx,'x',345,245);text(ctx,'y',85,258);
-}
 function drawMarginalProjection(state,plainPaths,guidedPaths){
  const el=$('#projection0');
  if(!el)return;
@@ -383,13 +331,13 @@ function renderParticleTimeSection(i,state){
   $('#p'+i+j).innerHTML=G.spacetime({
     paths:histories.map(path=>path.map(q=>q.x)),frame,bound:3.2,
     yaw:state.cameraYaw,tilt:state.cameraTilt,count:state.backgroundCount,
-    selected,color,density,contourLines,timeInk:'#26734e'
+    selected,color,density,contourLines,timeInk:'#26734e',timeRange:[0,end]
   });
  }
- drawMarginalProjection(state,pathsU,pathsG);
+ drawMarginalProjection({...state,r:activeTime},pathsU,pathsG);
  const target=histories=>cloudAt(histories,activeTime).filter(x=>statistics(x,activeTime,state).logClass>-Math.log(2)).length/histories.length;
  const pU=atTime(pathsU[selected],activeTime).x,pG=atTime(pathsG[selected],activeTime).x;
- read(i,'#'+(selected+1)+' · '+T('baseline target','기본 표적 비율')+' '+f(target(pathsU)*100,1)+'% · '+T('guided target','유도 표적 비율')+' '+f(target(pathsG)*100,1)+'% · '+T('tracked distance','선택 입자 간 거리')+' '+f(norm(sub(pU,pG)),3));
+ read(i,'#'+(selected+1)+' · '+T('baseline target','기본 표적 비율')+' '+f(target(pathsU)*100,1)+'% · '+T('guided target','유도 표적 비율')+' '+f(target(pathsG)*100,1)+'% · '+T('tracked distance','선택 입자 간 거리')+' '+f(norm(sub(pU,pG)),3),activeTime);
 }
 function renderBaseline(state){
  renderParticleTimeSection(0,state);
@@ -399,7 +347,7 @@ function renderGeometry(state){
  const pos=probe(state), r=state.r;
  const m=statistics(pos,r,state), g=scale(m.guide,state.weight), sum=add(m.score,g);
  const probability=x=>Math.exp(statistics(x,r,state).logClass);
- $('#p10').innerHTML=globalThis.LightGeometry3D.surface({density:([x,y])=>probability([x,y]),t:r,bound:2.8,maxDensity:1,n:42,yaw:35,tilt:25,verticalLabel:'p(c | x,t)',color:'#639bb9'});
+ $('#p10').innerHTML=globalThis.LightGeometry3D.surface({density:([x,y])=>probability([x,y]),t:r,bound:2.8,maxDensity:1,n:29,yaw:35,tilt:25,verticalLabel:'p(c | x,t)',color:'#639bb9',probe:pos});
  const ctx=plot('11');axes(ctx);
  const anchor=flat(pos), maxIncrement=scale(m.guide,6), gain=vectorGain(m.score,maxIncrement,add(m.score,maxIncrement));
  const corner=arrow(ctx,anchor,m.score,colors[0],gain);
@@ -424,14 +372,53 @@ function tiltedDensity(state){
    const m=statistics(x,r,state);
    return Math.exp(m.logP+active*m.logClass);
  };
- const step=.16;
+ const step=.16, bins=64, columnMass=Array(bins).fill(0);
  let mass=0,targetMass=0;
- for(let i=-32;i<32;i++)for(let j=-32;j<32;j++){
-   const x=[(i+.5)*step,(j+.5)*step];
-   const y=raw(x);mass+=y;
+ for(let i=0;i<bins;i++)for(let j=0;j<bins;j++){
+   const x=[(i-bins/2+.5)*step,(j-bins/2+.5)*step];
+   const y=raw(x);mass+=y;columnMass[i]+=y;
    if(statistics(x,r,state).logClass>-Math.log(2))targetMass+=y;
  }
- return {density:x=>raw(x)/(mass*step**2),share:targetMass/mass};
+ let cumulative=0;
+ const cdf=[[ -bins*step/2,0],...columnMass.map((weight,i)=>{
+   cumulative+=weight;
+   return [(i+1-bins/2)*step,cumulative/mass];
+ })];
+ return {density:x=>raw(x)/(mass*step**2),share:targetMass/mass,cdf};
+}
+function drawCdf(theory,points){
+ const ctx=$('#cdf2').getContext('2d');
+ ctx.clearRect(0,0,800,220);ctx.font='13px system-ui';
+ const xMin=theory[0][0],xMax=theory.at(-1)[0];
+ const pos=([x,p])=>[50+(x-xMin)*714/(xMax-xMin),178-144*p];
+ for(const y of [0,.25,.5,.75,1]){
+   line(ctx,[pos([xMin,y]),pos([xMax,y])],'#e4ebef');
+   text(ctx,f(y,2),19,pos([xMin,y])[1]+4);
+ }
+ for(let x=-4;x<=4;x+=2)text(ctx,String(x),pos([x,0])[0]-6,199);
+ const xValues=points.map(point=>point[0]).sort((a,b)=>a-b);
+ const jumps=[[xMin,0]];
+ let count=0;
+ for(const x of xValues){
+   if(x>xMax)break;
+   if(x>=xMin)jumps.push([x,count/points.length],[x,(count+1)/points.length]);
+   count+=1;
+ }
+ jumps.push([xMax,count/points.length]);
+ line(ctx,jumps.map(pos),colors[1],2.4);
+ ctx.setLineDash([5,4]);
+ line(ctx,theory.map(pos),colors[0],2);
+ ctx.setLineDash([]);
+ const observed=x=>xValues.filter(v=>v<=x).length/points.length;
+ let gap=0;
+ for(const [x,p] of theory)gap=Math.max(gap,Math.abs(p-observed(x)));
+ const [x,p]=theory.find(([x,p])=>Math.abs(p-observed(x))===gap);
+ const a=pos([x,p]), b=pos([x,observed(x)]);
+ line(ctx,[a,b],colors[2],3);dot(ctx,a,colors[2],3);dot(ctx,b,colors[2],3);
+ text(ctx,'CDF',15,18);
+ text(ctx,T('Grid max CDF gap ','격자 최대 CDF 차이 ')+f(gap),542,20,colors[2]);
+ text(ctx,'x₁',771,199);
+ return gap;
 }
 function renderDensity(state){
  const r=state.r, samples=draws(2,state), un=baseline(state), opts=config(state);
@@ -439,21 +426,27 @@ function renderDensity(state){
  const guided=cached('guided-cloud',key(opts)+state.onset,()=>samples.map(x=>switchedPath(x,state)));
  const points=cloudAt(guided,r);
  const density=tiltedDensity(state);
- const peak=Math.max(.35,...statistics([0,0],r,state).means.map(density.density));
  const bandwidth=.26,normalizer=1/(2*Math.PI*bandwidth**2*points.length);
- const empiricalDensity=x=>points.reduce((mass,p)=>mass+Math.exp(-(norm(sub(x,p))**2)/(2*bandwidth**2)),0)*normalizer;
- const G=globalThis.LightGeometry3D;
- const sharedPeak=Math.max(peak,...points.slice(0,35).map(empiricalDensity));
- $('#p20').innerHTML=G.surface({density:x=>density.density(x),t:r,bound:2.8,maxDensity:sharedPeak,n:42,yaw:35,tilt:25});
+ const empiricalDensity=([x,y])=>points.reduce((mass,[px,py])=>
+   mass+Math.exp(-((x-px)**2+(y-py)**2)/(2*bandwidth**2)),0)*normalizer;
+ const G=globalThis.LightGeometry3D,bound=2.8,n=28;
+ let peak=0;
+ for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+   const x=[bound*(2*i/n-1),bound*(2*j/n-1)];
+   peak=Math.max(peak,density.density(x),empiricalDensity(x));
+ }
+ const sharedPeak=Math.max(.05,Math.ceil(peak*20)/20);
+ $('#p20').innerHTML=G.surface({density:density.density,t:r,bound,maxDensity:sharedPeak,n,yaw:35,tilt:25});
  const camera=G.camera({bound:2.8,height:2.8,width:900,pixels:360,yaw:35,tilt:25});
  const dots=points.map(p=>{const q=camera([p[0],p[1],0]);return '<circle cx="'+q[0].toFixed(2)+'" cy="'+q[1].toFixed(2)+'" r="1.4" fill="#b2555b" opacity=".52"/>';}).join('');
- $('#p21').innerHTML=G.surface({density:empiricalDensity,t:r,bound:2.8,maxDensity:sharedPeak,n:42,yaw:35,tilt:25})+dots;
+ $('#p21').innerHTML=G.surface({density:empiricalDensity,t:r,bound,maxDensity:sharedPeak,n,yaw:35,tilt:25,color:'#ae4c54'})+dots;
  const measure=data=>{
    const center=mean(data);
    const share=data.filter(x=>statistics(x,r,state).logClass>-Math.log(2)).length/data.length;
    const spread=Math.sqrt(data.reduce((s,x)=>s+norm(sub(x,center))**2,0)/data.length);
    return f(100*share,1)+'% / '+f(spread,2);
  };
+ drawCdf(density.cdf,points);
  read(2,T('Tilted target mass ','가중 밀도의 표적 질량 ')+f(100*density.share,1)+'% · '+
    T('Target rate / RMS spread · baseline ','표적 표본 / RMS 산포 · 기본 ')+measure(cloudAt(plain,r))+' · '+T('guided ','유도 ')+measure(points));
 }
@@ -488,9 +481,13 @@ function renderMulti(state){
  const averageShift=b.reduce((s,x,i)=>s+norm(sub(x,a[i])),0)/b.length;
  const [aVector,bVector]=vectors;
  const product=aVector&&bVector?dotProduct(aVector,bVector):null;
- const agreement=product===null?'':(' · '+T('Dot product ','벡터 내적 ')+f(product));
- read(3,T('Conditions ','조건 ')+terms.length+' · ‖∑‖ = '+f(norm(sum))+
-   agreement+' · '+T('Mean displacement ','표본별 평균 이동 차이 ')+f(averageShift));
+ const denominator=vectors.reduce((total,vector)=>total+norm(vector),0);
+ const coherence=product===null||denominator<1e-9?'—':f(norm(sum)/denominator,2);
+ const alignment=aVector&&bVector?norm(aVector)*norm(bVector):0;
+ const angle=alignment>1e-9?Math.acos(Math.max(-1,Math.min(1,product/alignment)))*180/Math.PI:null;
+ const agreement=angle===null?'':(' · '+T('Angle ','벡터 각도 ')+f(angle,0)+'°');
+ read(3,T('Conditions ','조건 ')+terms.length+agreement+' · '+T('Retained vector fraction ','합성 후 남은 벡터 비율 ')+coherence+
+   ' · '+T('Mean displacement ','표본별 평균 이동 차이 ')+f(averageShift));
 }
 
 function escapeSvgText(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
@@ -505,7 +502,7 @@ function scientificSpacePaths(items,r,{yaw=35,tilt=25,bound=3.2}={}){
  svg+=svgPath([...corners,corners[0]].map(([x,y])=>[x,y,H*r/end]),'#4f9188',1.15,'4 4');
  const label=(v,p)=>{const q=project(p);return '<text x="'+q[0].toFixed(1)+'" y="'+q[1].toFixed(1)+'" fill="#667f8e" font-size="10">'+escapeSvgText(v)+'</text>';};
  svg+=label('x',[bound,-bound,0])+label('y',[-bound,bound,0])+label('t',[-bound,-bound,H]);
- for(const [z,tick] of [[0,'0'],[H*.5,'0.5'],[H,'1']])svg+=label(tick,[-bound,-bound,z]);
+ for(const [z,tick] of [[0,'0'],[H*.5,'0.5'],[H,end.toFixed(2)]])svg+=label(tick,[-bound,-bound,z]);
  for(const {path,color,label:tag} of items){
    const projectTime=q=>[q.x[0],q.x[1],H*q.r/end];
    const before=path.filter(q=>q.r<=r);
@@ -538,6 +535,33 @@ function renderTrajectories(state){
    ' · '+T('Euler local term ','Euler 국소 오차 선도항 ')+f(.5*(end/state.budget)**2*norm(dyn.a),6));
 }
 
+function drawSingleStep(state,opts,reference){
+ const ctx=$('#step5').getContext('2d');
+ ctx.clearRect(0,0,800,220);ctx.font='13px system-ui';
+ const begin=state.stepTime,finish=Math.min(end,begin+end/state.budget);
+ const x=atTime(reference,begin).x;
+ const outputs=methods.map((method,i)=>endpoint(integrate(x,finish,i===1?2:1,opts,method,begin)));
+ const target=endpoint(integrate(x,finish,128,opts,'heun',begin));
+ const scaleX=norm(sub(outputs[0],x)), maxShift=Math.max(.001,scaleX,...outputs.map(q=>norm(sub(q,x))),norm(sub(target,x)));
+ const origin=[190,103], projected=q=>{
+   const d=sub(q,x);
+   return [origin[0]+77*d[0]/maxShift,origin[1]-77*d[1]/maxShift];
+ };
+ line(ctx,[[45,103],[350,103]],'#dfe8ed');line(ctx,[[190,17],[190,190]],'#dfe8ed');
+ ctx.setLineDash([5,4]);line(ctx,[origin,projected(outputs[0])],colors[0],2);ctx.setLineDash([]);
+ dot(ctx,origin,'#24313d',4);
+ outputs.forEach((q,i)=>dot(ctx,projected(q),colors[i],5));
+ const guide=projected(target);
+ ctx.beginPath();ctx.arc(...guide,8,0,Math.PI*2);ctx.strokeStyle='#24313d';ctx.lineWidth=1.5;ctx.stroke();
+ text(ctx,T('Start ','출발점 ')+pointText(x),45,208);
+ text(ctx,'t = '+f(begin)+' → '+f(finish)+' · h = '+f(finish-begin),386,32);
+ text(ctx,T('One-step error against the refined reference','한 스텝의 기준점까지 오차'),386,64);
+ outputs.forEach((q,i)=>{
+  dot(ctx,[392,90+i*27],colors[i],4);
+  text(ctx,names[i]+'  '+norm(sub(q,target)).toExponential(2),406,94+i*27);
+ });
+ text(ctx,T('Reference: black outline','기준점은 검은 테두리'),386,186);
+}
 function renderSolvers(state){
  const opts=config(state),init=start(state);
  const ref=cached('reference',key(opts)+init,()=>trajectory(init,opts));
@@ -545,6 +569,7 @@ function renderSolvers(state){
  $('#p50').innerHTML=scientificSpacePaths([...comparisons.map((path,i)=>({path,color:colors[i]})),{path:ref,color:'#233948'}],state.r);
  const ends=comparisons.map(endpoint), target=endpoint(ref);
  endpointInset(plot('51'),target,ends);
+ drawSingleStep(state,opts,ref);
  read(5,'NFE '+state.budget+' · '+T('Final endpoint error ','최종 끝점 오차 ')+names.map((n,i)=>n+' '+f(norm(sub(ends[i],target)),5)).join('  /  '));
 }
 
@@ -583,7 +608,9 @@ function renderInteraction(state){
  text(mesh,'ω',13,20);text(mesh,'NFE',350,287);
  text(mesh,names[active]+' · log₁₀ MSE',53,20);
  chart(plot('61'),slice,state.budget);
- read(6,'ω = '+f(state.weight,1)+' · NFE '+state.budget+' · '+names.map((n,i)=>n+' '+slice[i][item].toExponential(2)).join('  /  '));
+ const rates=slice.map(errors=>(logError(errors[4])-logError(errors[7]))/(2*Math.log10(budgets[7]/budgets[4])));
+ read(6,'ω = '+f(state.weight,1)+' · NFE '+state.budget+' · '+names.map((n,i)=>n+' '+slice[i][item].toExponential(2)).join('  /  ')+
+   ' · '+T('Observed RMS order (32–96) ','RMS 관측 차수 (32–96) ')+rates.map(rate=>f(rate,2)).join(' / '));
 }
 
 function renderHall(state){
@@ -685,6 +712,9 @@ function playExperiment(i){
 }
 sections.forEach((section,i)=>{
  const state=states[i];
+ section.querySelector('.demo-settings').addEventListener('toggle',event=>{
+   if(event.currentTarget.open)stop(i);
+ });
  section.addEventListener('input',event=>{
    const input=event.target,k=input.dataset.key;
    if(!k)return;

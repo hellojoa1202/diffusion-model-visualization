@@ -35,9 +35,10 @@ function contours(density,t,B,n=40){const g=[],segments=[];let peak=0;
   for(let k=0;k+1<hits.length;k+=2)segments.push([hits[k],hits[k+1]]);
  }return segments;
 }
-function spacetime({paths,frame,bound=3.5,yaw=35,tilt=25,count=24,selected=0,color=BLUE,density,contourLines,timeInk}){
+function spacetime({paths,frame,bound=3.5,yaw=35,tilt=25,count=24,selected=0,color=BLUE,density,contourLines,timeInk,timeRange=[.05,.95]}){
  const B=bound,H=2*B*1.1,project=camera({bound:B,height:H,yaw,tilt}),z=frame.index/(paths[0].length-1)*H;
- let s=axes(project,B,H,'t',[[0,'0.05'],[H/2,'0.50'],[H,'0.95']],timeInk);
+ const [start,end]=timeRange;
+ let s=axes(project,B,H,'t',[[0,start],[H/2,(start+end)/2],[H,end]].map(([z,t])=>[z,t.toFixed(2)]),timeInk);
  const ids=sampleIds(paths.length,count,selected).filter(i=>i!==selected);
  function trajectory(i,selectedPath){const p=paths[i],stride=selectedPath?1:8,points=vertices(p,frame.index,stride).map(q=>[q[0],q[1],q[2]*H]);
   const future=[];for(let k=frame.index;k<p.length;k+=stride)future.push([p[k][0],p[k][1],k/(p.length-1)*H]);const last=p.at(-1);future.push([last[0],last[1],H]);
@@ -53,14 +54,18 @@ function spacetime({paths,frame,bound=3.5,yaw=35,tilt=25,count=24,selected=0,col
  s+=`<text x="16" y="375" fill="${INK}" font-size="10"><tspan fill="${timeInk||INK}">t = ${frame.time.toFixed(3)}</tspan> · #${selected+1}</text>`;
  return s;
 }
-function surface({density,t,yaw=35,tilt=25,bound=2.2,maxDensity=2,n=48}){
+function surface({density,t,yaw=35,tilt=25,bound=2.2,maxDensity=2,n=48,verticalLabel='density',color=BLUE,probe}){
  const B=bound,H=2.8,project=camera({bound:B,height:H,width:900,pixels:360,yaw,tilt}),grid=[];let peak=0;
  for(let j=0;j<=n;j++){grid[j]=[];for(let i=0;i<=n;i++){const x=-B+2*B*i/n,y=-B+2*B*j/n,p=density([x,y],t);peak=Math.max(peak,p);grid[j][i]=[x,y,p/maxDensity*H];}}
- let s=axes(project,B,H,'density',[[0,'0'],[H/2,'1'],[H,'2']]);
+ let s=axes(project,B,H,verticalLabel,[[0,'0'],[H/2,(maxDensity/2).toFixed(2)],[H,maxDensity.toFixed(2)]]);
  for(const seg of contours(density,t,B,48))s+=path(seg.map(q=>[q[0],q[1],0]),project,'#b7c4ce',.7,'2 3');
- for(let j=0;j<=n;j++)s+=path(grid[j],project,BLUE+'c0',.75);
+ for(let j=0;j<=n;j++)s+=path(grid[j],project,color+'c0',.85);
  for(let i=0;i<=n;i++)s+=path(grid.map(row=>row[i]),project,'#5187a6a0',.65);
- s+=`<text x="20" y="344" fill="${INK}" font-size="10">t : ${t.toFixed(3)} · peak : ${peak.toFixed(3)} · density axis : 0–2</text>`;
+ if(probe){
+  const z=density(probe,t)/maxDensity*H;
+  s+=path([[...probe,0],[...probe,z]],project,INK,1,'3 3')+dot([...probe,z],project,INK,4,true);
+ }
+ s+=`<text x="20" y="344" fill="${INK}" font-size="10">t = ${t.toFixed(3)} · max ≈ ${peak.toFixed(3)}</text>`;
  return s;
 }
 const api={rotate,camera,sampleIds,vertices,contours,spacetime,surface};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LightGeometry3D=api;

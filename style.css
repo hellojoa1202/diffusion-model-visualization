@@ -440,3 +440,17 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 @media(min-width:1240px){.project-layout main{max-width:1210px}.narrative-experiment .space-svg{min-height:255px}}
 @media(max-width:1170px){.narrative-experiment .figure-layout{grid-template-columns:minmax(0,1fr)}.narrative-experiment .figure-notes{border-left:0;border-top:1px solid #e3ebef;padding:17px 0 0}}
 @media(max-width:620px){.narrative-experiment .space-svg{min-height:0}.narrative-experiment .surface-svg{min-height:0}.narrative-experiment .experiment-pair{grid-template-columns:minmax(0,1fr)}}
+
+/* The detailed panel follows the original figure-local callout and derivation layout. */
+.narrative-experiment .figure-visuals > .demo-settings { margin: 12px 0 16px; }
+.narrative-experiment .figure-visuals > .demo-settings > summary { padding: 8px 0; }
+.narrative-experiment .demo-settings .control-callout { padding: 10px 14px 3px; }
+.narrative-experiment .demo-settings .control-callout > .controls { margin: 8px 0 10px; }
+.narrative-experiment .demo-settings .derivation { margin: 15px 0 10px; }
+.narrative-experiment .demo-settings .derivation > h3 { font-size: 12px; }
+.narrative-experiment .demo-settings .equations { margin: 7px 0 4px; }
+.narrative-experiment .demo-settings .equations:empty { display: none; }
+.narrative-experiment .demo-settings .equation { min-height: 0; justify-content: flex-start; padding: 5px 2px; }
+.narrative-experiment .demo-settings math { font-size: 15px; }
+.narrative-experiment .figure-notes .plot-guide { font-size: 12px; margin: 12px 0 0; line-height: 1.65; }
+.narrative-experiment .slice-projection canvas { max-height: none; aspect-ratio: 40 / 11; }

@@ -32,18 +32,18 @@ export const figTitles=[
 ];
 export const explanations=[
  [
-  ['Two vectors at one point','같은 위치에서의 두 벡터'],
-  ['Move the dark probe from between the clusters to a contour center. The blue arrow gives the log-density slope. The red arrow gives the generation velocity at that same position.',
-   '검은 관측점을 두 군집 사이에서 등고선 중심 쪽으로 옮겨 보자. 파랑은 로그 밀도의 기울기, 빨강은 같은 위치에서의 생성 속도다.'],
-  ['The score can vanish near a peak while the ODE still has a position term. The gray path follows the generation field from the initial point.',
-   '밀도 봉우리에서 score가 작아져도 ODE의 위치 항은 남을 수 있다. 회색 경로는 출발점에서 해당 속도장을 따라 적분한 결과다.'],
+  ['Same start, different paths','같은 출발점에서 갈라지는 경로'],
+  ['Both time boxes use the same initial particle IDs. The green plane cuts the curves at the current time. Compare the outlined points in blue and red to track what one initial condition produces.',
+   '두 그림은 같은 출발 입자 번호를 사용한다. 초록색 평면은 현재 시각에서 경로를 자른다. 같은 번호에 붙은 파랑·빨강의 테두리 점을 비교하면 출발점 하나가 어디로 갈라지는지 읽을 수 있다.'],
+  ['The histograms use every particle at the plotted time. The dashed analytic marginal calibrates the baseline. Separation between the two histograms measures a distribution change, while the outlined pair tracks an individual change.',
+   '아래 히스토그램은 그 시각의 모든 입자를 사용한다. 점선은 무조건부 분포의 해석적 기준이다. 두 히스토그램의 차이는 집단의 변화이고, 위 테두리 점 두 개의 차이는 선택 입자 하나의 이동이다.'],
   ['In forward VP time the drift is −3x and the squared diffusion coefficient is 6. The probability-flow velocity is −3x − 3sₜ. Switching to the generation clock reverses the sign and gives the equation above.',
    'VP 정방향의 drift는 −3x이고 확산계수의 제곱은 6이다. 정방향 확률 흐름 속도 −3x − 3sₜ의 시간 방향을 뒤집으면 위 식이 된다.']
  ],
  [
   ['What the classifier adds','군집 선택이 더하는 벡터'],
-  ['Switch the target without moving the probe. The dashed line marks posterior probability 0.5. Blue is the base score, red is the weighted classifier term, and gold is their sum.',
-   '관측점은 그대로 두고 표적을 바꿔 보자. 점선은 군집 사후확률 0.5 경계다. 파랑은 기본 score, 빨강은 가중한 조건 벡터, 금색은 그 합이다.'],
+  ['Keep the probe fixed and switch the target. The outlined dot marks its posterior on the surface. Blue is the base score, red is the weighted classifier term, and gold is their sum.',
+   '관측점을 고정하고 표적을 바꿔 보자. 3D 곡면의 테두리 점 높이는 그 위치에서의 사후확률이다. 파랑은 기본 score, 빨강은 가중한 조건 벡터, 금색은 그 합이다.'],
   ['Changing ω scales the red arrow. In the generation ODE, the same score change contributes three times that vector to velocity for this VP schedule.',
    'ω는 빨간 화살표의 길이를 바꾼다. 이 VP 스케줄에서는 score에 더한 항이 실제 생성 속도에 3배로 들어간다.'],
   ['By Bayes, the classifier gradient is conditional score minus unconditional score. At ω = 1 the sum gives the conditional score. Above 1, it extends further in the direction of their difference.',
@@ -51,12 +51,12 @@ export const explanations=[
  ],
  [
   ['One time slice and a history of motion','한 시각의 밀도와 누적된 이동'],
-  ['Both plots use the same coordinate system and the same dashed class boundary. The left plot reweights the density at one time. The right plot estimates the transported sample density by a Gaussian KDE and marks the same-time sample positions.',
-   '두 그림은 같은 좌표와 군집 경계 점선을 쓴다. 왼쪽은 한 시각의 밀도를 다시 가중한 결과다. 오른쪽은 실제로 수송된 표본의 위치를 표시하고, Gaussian KDE로 추정한 경험적 밀도를 곡면으로 표현한다.'],
+  ['Both surfaces use the same coordinates and numerical height scale. The left plot reweights the density at one time. The right plot estimates the transported sample density by a Gaussian KDE and marks the same-time sample positions.',
+   '두 3D 곡면은 같은 좌표와 같은 수치 높이 눈금을 사용한다. 왼쪽은 한 시각의 밀도를 다시 가중한 결과다. 오른쪽은 실제로 수송된 표본의 위치를 표시하고, Gaussian KDE로 추정한 경험적 밀도를 곡면으로 표현한다.'],
   ['Compare tilted target mass with the fraction of transported samples inside the target region. Both 3D surfaces share one vertical density scale. Change guidance onset in the detailed settings to see how a different history changes the dots after guidance is active.',
    '두 3D 곡면은 같은 밀도 높이 기준을 사용한다. 가중 밀도의 표적 질량과 수송된 표본의 표적 비율을 비교한다. 상세 설정에서 유도 시작을 늦추고, 유도가 켜진 이후 같은 시각을 보면 앞서 이동한 경로가 표본에 남긴 차이를 볼 수 있다.'],
-  ['The tilt is normalized numerically. Its log-gradient matches the guided score after onset, but the tilted family need not obey the continuity equation for that field. The reported target rate uses posterior > 0.5, and RMS spread is measured around each cloud’s centroid.',
-   '가중 밀도는 격자에서 수치적으로 정규화한다. 활성화 이후의 로그 기울기는 guided score와 같지만, 시각별 가중 밀도가 그 속도장의 연속 방정식을 만족한다는 보장은 없다. 표적 비율은 사후확률 0.5 기준이며, 산포는 점구름 중심을 기준으로 계산한다.']
+  ['The tilt is normalized numerically. Its log-gradient matches the guided score after onset, but the tilted family need not obey the continuity equation for that field. The target rate uses posterior > 0.5. The CDF comparison uses the raw x-coordinate samples and the numerically integrated tilt, so the KDE bandwidth does not enter the displayed CDF gap.',
+   '가중 밀도는 격자에서 수치적으로 정규화한다. 활성화 이후의 로그 기울기는 guided score와 같지만, 시각별 가중 밀도가 그 속도장의 연속 방정식을 만족한다는 보장은 없다. 표적 비율은 사후확률 0.5 기준이다. 아래 CDF 비교에는 KDE 대신 수송된 입자의 원래 x좌표와 수치 적분한 재가중 밀도를 사용한다.']
  ],
  [
   ['One added preference','조건 하나를 더했을 때의 변화'],
@@ -65,7 +65,7 @@ export const explanations=[
   ['Blue points show the first condition alone. Green points show the selected combination from the same starts. Opposing arrows can reduce the resulting velocity change when their magnitudes are comparable.',
    '파란 점은 첫 조건만, 초록 점은 선택한 조합을 적용한 결과다. 같은 점에서 출발했으므로 두 점구름의 차이가 추가 조건의 효과다. 두 화살표가 반대 방향이고 길이도 비슷하면 합이 작아진다.'],
   ['A class preference uses a log-posterior gradient. A waypoint uses log h = −‖x−a‖²/(2ℓ²). Each gradient is scaled by its own weight before summation. A negative dot product means the two terms have opposing components at the probe.',
-   '군집 선호는 사후확률의 로그 기울기를, 경유지는 log h = −‖x−a‖²/(2ℓ²)의 기울기를 쓴다. 각 기울기에 서로 다른 가중치를 곱한 뒤 더한다. 관측점의 내적이 음수이면 서로 맞서는 성분이 있다는 뜻이다.']
+   '군집 선호는 사후확률의 로그 기울기를, 경유지는 log h = −‖x−a‖²/(2ℓ²)의 기울기를 쓴다. 각 기울기에 서로 다른 가중치를 곱한 뒤 더한다. 각도는 정규화한 내적으로 구한다. 합성 후 남은 비율은 ‖g₁+g₂‖/(‖g₁‖+‖g₂‖)이며, 비슷한 크기의 두 벡터가 상쇄되면 0에 가까워진다.']
  ],
  [
   ['From velocity changes to curved paths','속도 변화가 만드는 경로의 굽음'],
@@ -80,8 +80,8 @@ export const explanations=[
   ['Why the three steppers land differently','세 적분기의 끝점이 달라지는 이유'],
   ['Each solver starts at the same point and sees the same guided field. Euler advances using the current slope. Heun takes a trial step, reevaluates the slope there, and uses the average of the two slopes. Its second evaluation is counted in the budget.',
    '세 적분기는 같은 점에서 출발하고 같은 guided 속도장을 사용한다. Euler는 현재 기울기로 한 걸음 움직인다. Heun은 먼저 시험 이동을 하고 그 위치에서 기울기를 한 번 더 계산한 뒤, 두 기울기의 평균을 사용한다. 두 번째 평가도 예산에 포함된다.'],
-  ['DPM-Solver-1 integrates the known linear part of the VP dynamics exactly over the step and holds the model’s noise prediction fixed there. Compare the colored endpoints in the inset around the dark reference. A lower error means a closer numerical endpoint for this particular field.',
-   'DPM-Solver-1은 한 구간에서 잡음 예측을 고정하고, VP 식의 알려진 선형 항을 해석적으로 적분한다. 확대 그림에서 각 색의 끝점과 검은 기준점의 간격을 비교한다. 이 간격이 작을수록 현재 설정의 정확한 이동에 가깝다.'],
+  ['DPM-Solver-1 integrates the known linear part of the VP dynamics exactly over the step and holds the model’s noise prediction fixed there. The lower inset fixes both start and interval h to show the local update. In the upper inset, the same total NFE fixes the cost of the full trajectory.',
+   'DPM-Solver-1은 한 구간에서 잡음 예측을 고정하고, VP 식의 알려진 선형 항을 해석적으로 적분한다. 아래 그림은 출발점과 시간 간격 h를 맞춰 한 스텝의 차이를 보여 준다. 위의 확대 그림은 전체 경로의 총 평가 횟수를 맞춘 끝점 비교다.'],
   ['The reference uses 1,024 Heun field evaluations and is refined separately for each selected field. DPM-Solver-1 evaluates ε̂ = −σs_g once at the start of each step. The trace plays on a display clock, and endpoint error is measured at the common final time. Equal NFE gives Euler and DPM-Solver-1 twice as many steps as Heun.',
    '기준은 현재 조건으로 속도장을 1,024회 평가한 Heun 적분이다. DPM-Solver-1은 각 스텝 시작점에서 ε̂ = −σs_g를 한 번 계산한다. 궤적을 재생하는 시계와 끝점 오차를 측정하는 시각을 구분한다. 모든 오차는 같은 최종 시각에서 계산하며, 같은 NFE에서 Euler와 DPM-Solver-1의 스텝 수는 Heun의 두 배다.']
  ],
@@ -91,8 +91,8 @@ export const explanations=[
    '왼쪽 각 칸은 선택한 적분기의 끝점 평균제곱오차에 로그를 취한 값이다. 모든 칸은 같은 초기점 20개를 사용한다. 칸을 누르면 해당 강도와 NFE가 선택되고, 오른쪽에서 그 강도에 대한 세 적분기의 결과를 비교할 수 있다.'],
   ['Changing the strength changes the exact flow as well. Each error pairs a numerical result with a fresh reference for that same flow and same start. Error can increase or decrease with guidance strength at specific settings.',
    '유도 강도가 바뀌면 기준 경로 자체도 달라진다. 각 오차는 항상 같은 조건, 같은 출발점의 기준 해와 비교한다. 따라서 오차표의 값은 수치 적분 오차이며, 강도에 따라 오차가 커지는지 줄어드는지는 실제 비교로 판단한다.'],
-  ['Averaging the squared distance across starts makes the result less dependent on a single path. The heatmap varies the classifier weight and the evaluation budget. Each weight uses a separate refined solution of its own field.',
-   '여러 출발점의 제곱오차를 평균해 한 경로에만 의존하는 비교를 줄인다. 오차표에서는 분류기 가중치와 평가 예산만 바꾼다. 강도가 달라질 때마다 해당 속도장의 기준 해를 따로 사용한다.']
+  ['Averaging the squared distance across starts makes the result less dependent on a single path. The heatmap varies the classifier weight and the evaluation budget. Each weight uses a separate refined solution of its own field. The reported RMS order is estimated between NFE 32 and 96 as the negative slope of log(RMS endpoint error) against log(NFE). It depends on the selected field and finite budgets.',
+   '여러 출발점의 제곱오차를 평균해 한 경로에만 의존하는 비교를 줄인다. 오차표에서는 분류기 가중치와 평가 예산만 바꾼다. 강도가 달라질 때마다 해당 속도장의 기준 해를 따로 사용한다. RMS 관측 차수는 NFE 32~96 구간에서 log(RMS 오차)를 log(NFE)에 대해 그렸을 때의 기울기에 음수를 붙인 값이다. 선택한 속도장과 계산 예산에서 관측한 값이다.']
  ],
  [
   ['A transport example with destinations and waypoints','목적지와 경유지를 갖는 수송 예시'],
