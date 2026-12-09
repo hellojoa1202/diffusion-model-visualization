@@ -67,7 +67,7 @@ For a short walkthrough, follow experiments 02, 03, and 07 from the class gradie
 
 ### 5. References
 
-- Taesup Moon, *Mathematical Principles of Diffusion Models*, Fall 2026. Lecture 3, *Score SDE Framework* (slides 65–67). Lecture 6, *Guidance and Controllable Generation* (slides 3–9 and 14–19). Lecture 7, *Sophisticated Solvers for Fast Sampling* (slides 11 and 30–35). Lecture A, *Ordinary and Stochastic Differential Equations* (slides 13–15).
+- *Mathematical Principles of Diffusion Models*, Fall 2026. Lecture 3, *Score SDE Framework* (slides 65–67). Lecture 6, *Guidance and Controllable Generation* (slides 3–9 and 14–19). Lecture 7, *Sophisticated Solvers for Fast Sampling* (slides 11 and 30–35). Lecture A, *Ordinary and Stochastic Differential Equations* (slides 13–15).
 - Song et al. (2021), [Score-Based Generative Modeling through Stochastic Differential Equations](https://arxiv.org/abs/2011.13456).
 - Lu et al. (2022), [DPM-Solver: A Fast ODE Solver for Diffusion Probabilistic Model Sampling in Around 10 Steps](https://arxiv.org/abs/2206.00927).
 
