@@ -309,7 +309,7 @@ function drawMarginalProjection(state,plainPaths,guidedPaths){
  const marginal=x=>{
   const m=statistics([0,0],state.r,state).means;
   const aa=Math.exp(-3*(1-state.r)),vv=1-aa*aa+(aa*state.spread)**2;
-  return m.reduce((sum,mu)=>sum+Math.exp(-(x-mu[0])**2/(2*vv))/Math.sqrt(2*Math.PI*vv),0)/m.length;
+  return m.reduce((sum,mu)=>sum+Math.exp(-((x-mu[0])**2)/(2*vv))/Math.sqrt(2*Math.PI*vv),0)/m.length;
  };
  const maximum=Math.max(.15,...bars.flat(),...Array.from({length:150},(_,i)=>marginal(-range+2*range*i/149)));
  const Y=y=>bottom-plotHeight*y/maximum;
