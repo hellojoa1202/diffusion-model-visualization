@@ -7,7 +7,7 @@ const t=(en,kr)=>ko?kr:en;
 const $=selector=>document.querySelector(selector);
 const state=chapters.map((_,i)=>({
   count:2,gap:1.9,spread:.44,seed:91,target:'right',
-  weight:i===2?.6:i===7?.18:1.6,time:i===0?.82:i===7?.965:i===5?.54:.69, onset:.82,
+  weight:i===2?.6:i===7?1.6:1.6,time:i===0?.82:i===7?.78:i===5?.54:.69, onset:.82,
   x:i===0?-.5:i===4?.12:-.17, y:i===0?.78:i===4?.85:.46,
   conditionCount:2, radius:.92, waypointWeight:.65, leftWeight:1.2, waypoint:true,
   h:.22,budget:24,method:'heun',stepView:1
@@ -37,8 +37,8 @@ function primaryControls(i) {
     case 4: return time('Point on path r','경로의 관측 시각 r',0,.84)+weight();
     case 5: return range('h','Step length h','한 스텝 간격 h',.03,.36,.01)+time('Step start r','한 스텝 시작 시각 r',0,.84);
     case 6: return weight()+budget();
-    case 7: return select('target','Preferred destination','선호 관람 구역',destinations)+
-      '<label class="check-field"><input type="checkbox" data-key="waypoint"> '+t('Stop by the information desk','안내 지점 경유')+'</label>'+
+    case 7: return target()+weight()+
+      '<label class="check-field"><input type="checkbox" data-key="waypoint"> '+t('Add spatial preference','공간 조건 추가')+'</label>'+
       budget()+select('method','Solver','적분기',names.map((name,j)=>[['euler','heun','dpm'][j],name,name]));
   }
 }
@@ -51,7 +51,7 @@ function advancedControls(i) {
     case 3: return xy('Probe','관측점');
     case 4: return xy('Start','출발점');
     case 5: return xy('Step start','스텝 출발점',4);
-    case 7: return time();
+    case 7: return time()+range('waypointWeight','Spatial guidance λ','공간 조건 강도 λ',0,2,.05)+range('radius','Potential radius ρ','Potential 반경 ρ',.45,1.8,.05);
   }
 }
 const conditionSettings=()=>'<div class="condition-settings">'+
@@ -65,7 +65,8 @@ const secondFig={
   2:['Delayed guidance','선택한 시각부터 유도'],
   3:['Endpoints from shared noise','같은 초기 잡음에서 나온 도착점'],
   5:['Endpoint error, magnified','정밀 기준점 주변의 오차 확대'],
-  6:['Error along the same generation run','생성 시간에 따른 위치 오차']
+  6:['Error along the same generation run','생성 시간에 따른 위치 오차'],
+  7:['Same-start ensembles · class only vs combined','동일 시작 표본 · 군집 조건만 vs 결합 조건']
 };
 const leftFig={
   1:['3D target probability','3차원 목표 군집 확률'],
@@ -74,14 +75,14 @@ const leftFig={
   3:['Vector addition at the probe','관측점에서의 벡터 합성'],
   5:['Step construction','적분기별 한 스텝의 계산'],
   6:['Final error versus evaluation budget','총 속도장 평가 횟수와 최종 오차'],
-  7:['Exhibition hall floor plan and guided routes','전시장 평면도와 안내 경로']
+  7:['Guided velocity field and condition gradients','Guided 속도장과 조건별 Gradient']
 };
 const formula=(markup,i)=>i===2
   ? 'p̃ᵣ(x) ∝ pᵣ(x) p(c | x,r)<sup>ω</sup>'
   : markup;
 const short=['Paired paths|경로 비교','Guidance vectors|유도 벡터','Timing and density|유도 시점과 분포',
  'Multiple conditions|다중 조건','Path geometry|경로 기하','A solver step|한 스텝 비교',
- 'Error and budget|수치 오차','Crowd example|군중 예제'];
+ 'Error and budget|수치 오차','Synthesis|종합 실험'];
 function figure(i,j,label) {
   const space=j===0&&[0,4].includes(i);
   const threeD=space||i===2||(i===1&&j===0);
@@ -117,13 +118,14 @@ function section(chapter,i) {
   const profile=i===4?'<figure class="error-profile"><figcaption>'+t('Local error at each start time','출발 시각별 Euler 한 스텝 오차')+
     '</figcaption><svg class="experiment-plot" id="plot-4-2" viewBox="0 0 700 170" role="img" aria-label="'+
     t('Euler local error along the path','경로를 따라 본 Euler의 한 스텝 오차')+'"></svg></figure>':'';
+  const synthesis=i===7?'<div class="extension-analysis"><figure><figcaption>'+t('Condition effect versus numerical error across generation time','생성 시각별 조건 추가 효과와 수치 오차')+'</figcaption><svg id="plot-7-2" class="experiment-plot" viewBox="0 0 800 270" role="img"></svg></figure><figure><figcaption>'+t('Target-class fraction: class-only vs combined flow','표적 군집 비율: 단일 조건과 결합 조건의 비교')+'</figcaption><svg id="plot-7-3" class="experiment-plot" viewBox="0 0 800 270" role="img"></svg></figure></div>':'';
   const next=i===4?'<button class="continue-study" type="button" data-compare-step>'+
     t('Compare this step in §6 →','이 지점의 한 스텝을 6번에서 비교 →')+'</button>':'';
   return '<section class="experiment" id="s'+i+'"><div class="section-heading"><span class="chapter-number">'+digit(i)+
    '</span><div><h2>'+t(...chapter.name)+'</h2><p class="chapter-purpose">'+t(...chapter.purpose)+'</p></div></div>'+
    '<div class="toolbar">'+play+primary+'</div>'+(i===3?conditionSettings():i===5?stepViews():'')+
    '<div class="experiment-layout"><div class="visual"><div class="figure-grid'+(paired?' pair':'')+'">'+
-   figure(i,0,t(...(leftFig[i]??chapter.plot)))+(paired?figure(i,1,t(...secondFig[i])):'')+'</div>'+profile+
+   figure(i,0,t(...(leftFig[i]??chapter.plot)))+(paired?figure(i,1,t(...secondFig[i])):'')+'</div>'+profile+synthesis+
    '<div class="result" id="result-'+i+'"></div><div class="figure-guide"><p>'+t(...chapter.guide)+'</p>'+next+'</div>'+
    settings(i)+'</div>'+
    '<div class="explanation"><h3>'+t('Reading the figure','그림을 읽는 기준')+'</h3><div class="formula" dir="ltr">'+
