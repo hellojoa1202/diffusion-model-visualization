@@ -97,17 +97,17 @@ export const lectureNotes=[
   },
   {
     source:['Lecture 6 · Guidance and multi-condition potentials; Lecture 7 · NFE and numerical accuracy','6강 · Guidance와 다중 조건 Potential / 7강 · NFE와 수치 적분 정확도'],
-    intro:['A synthesis, not a physical navigation simulator. Keep the exact same initial samples and analytic two-cluster mixture throughout. The three connected views distinguish the change in the mathematical field from the error of a numerical solver.','물리적 길찾기 시뮬레이터가 아니라 앞선 수학의 종합 실험이다. 동일한 초기 잡음 표본과 해석적 두 군집 모형을 유지하며, 연결된 세 가지 시각화에서 이동장 자체의 변화와 Solver의 수치 오차를 구분한다.'],
+    intro:['All comparisons start from the same 48 visitor positions in the entrance lobby. The Gaussian component centers mark Gallery A and Gallery B. The floor plan illustrates the guided ODE, and the lower curves use the same trajectories shown above.','모든 비교는 입구 로비에 놓인 같은 48명의 위치에서 출발한다. 가우시안 혼합분포의 두 성분 중심을 전시실 A·B에 놓았다. 평면도와 아래 그래프는 같은 유도 ODE에서 계산한 경로를 사용한다.'],
     blocks:[
       {title:['1 · Add an interpretable condition','1 · 해석 가능한 조건을 추가하기'],
        equations:['h(x) = exp(−‖x−m‖²/(2ρ²))','Δs(x,r) = ω∇log pᵣ(c|x) + λ(r)∇log h(x)'],
-       text:['The class likelihood supplies the first direction. A synthetic Gaussian waypoint potential h supplies the second. The finite-time weight λ(r) is zero outside a central interval. The resultant field is 3[x+s+Δs]; this is a product-of-experts construction, not a general assumption that conditions are independent.','군집 사후확률은 첫 번째 유도 방향, 합성 Gaussian 경유 Potential h는 두 번째 방향을 제공한다. 시간 가중치 λ(r)는 중간 구간 밖에서 0이다. 합성 이동장은 3[x+s+Δs]이고, 이는 Product-of-Experts로 구성한 실험적 조건이지 실제 조건의 독립성을 전제하는 주장은 아니다.']},
+       text:['The selected gallery posterior supplies the first direction. A Gaussian potential centered on the information desk supplies the second. Its weight rises and falls over 0.22 < r < 0.82. The floor plan uses smooth preferences, so a visitor can pass outside an arrival zone.', '선택한 전시실의 사후확률이 첫 번째 방향을 제공한다. 안내 지점을 중심으로 둔 가우시안 함수 h가 두 번째 방향을 더한다. 안내 지점 선호는 0.22 < r < 0.82에서 커졌다 작아진다. 경로가 전시실의 도착 구역 밖에서 끝날 수도 있는 부드러운 선호 모형이다.']},
       {title:['2 · Separate preference from numerical error','2 · 선호도 변화와 수치 오차 구분'],
        equations:['Δcondition(r) = √[(1/M)Σ‖x_combined(r) − x_class(r)‖²]','RMSE_num(r) = √[(1/M)Σ‖x_solver(r) − x_ref,combined(r)‖²]'],
        text:['For the first quantity compare two refined trajectories with different conditions. For the second quantity fix the combined condition and compare the selected solver with a high-NFE reference. The two distances answer different questions, so they should not be interpreted as a single error.','첫 번째 값은 조건이 서로 다른 두 정밀 궤적을 비교해 조건 추가 자체의 효과를 측정한다. 두 번째 값은 결합 조건을 고정한 채 선택 Solver와 높은 NFE의 기준 궤적을 비교한다. 두 거리는 다른 질문에 답하므로 하나의 오차로 해석하지 않는다.']},
       {title:['3 · Compare ensemble properties','3 · 입자 집합의 분포 특성 비교'],
-       equations:['Target rate(r) = (1/M)Σ 1[pᵣ(c|xᵢ(r)) > 1/2]','Spread(r) = √[(1/M)Σ‖xᵢ(r) − x̄(r)‖²]'],
-       text:['The target share measures a classification-based preference, whereas spread measures the geometry of the sample ensemble. Neither is a complete image-quality or diversity metric. Use the synchronized curves and point clouds to see whether added spatial preference helps or conflicts with class preference.','표적 비율은 군집 사후확률 기준의 조건 선호를, 산포는 표본 집합의 기하학적 퍼짐을 측정한다. 둘 다 실제 이미지 품질이나 다양성 전체를 대표하는 지표는 아니다. 동기화된 곡선과 점구름을 통해 경유 선호가 군집 선호를 돕는지 충돌하는지 살펴본다.']}
+       equations:['N<sub>A</sub>(r) = Σ<sub>i</sub> 1[x<sub>i</sub>(r) ∈ R<sub>A</sub>], &nbsp; N<sub>B</sub>(r) = Σ<sub>i</sub> 1[x<sub>i</sub>(r) ∈ R<sub>B</sub>]','Spread(r) = √[(1/M)Σ‖xᵢ(r) − x̄(r)‖²]'],
+       text:['The room labels count the combined flow inside the two drawn arrival regions at the current time. The readout also summarizes the final counts. The spread curves use all visitors, including anyone outside the galleries.', '전시실 표시는 현재 시각에 그려진 도착 구역 안에 있는 관람객 수다. 아래 수치에는 마지막 시각의 인원도 표시한다. 산포는 아직 전시실에 들어가지 않은 관람객까지 모두 포함해 계산한다.']}
     ]
   }
 ];

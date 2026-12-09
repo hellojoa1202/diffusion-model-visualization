@@ -58,11 +58,11 @@ export const chapters=[
   note:['All methods use the same initial samples and the same NFE. Each guidance strength has its own refined reference trajectory. The left axes are logarithmic and the right axes are linear.','세 방법 모두 같은 초기 표본과 같은 NFE 사용. 강도마다 해당 속도장의 정밀 기준을 다시 계산. 왼쪽 양축은 로그 눈금, 오른쪽 양축은 선형 눈금.']
  },
  {
-  name:['Extension · From condition composition to transport and numerical error','확장 · 조건 결합에서 확률 수송과 수치 오차까지'],
-  purpose:['Apply the same class and spatial guidance terms studied above to one shared noise ensemble. Compare how the vector field changes, how the entire distribution is transported, and how numerical errors emerge at fixed NFE.','앞에서 분석한 군집 조건과 공간 선호를 동일한 초기 잡음 표본에 적용한다. 조건별 속도장 변화, 입자 집합의 수송, 동일 NFE에서의 수치 오차를 하나의 연속 실험으로 연결한다.'],
-  plot:['Guidance field and counterfactual transport of a shared particle ensemble','Guidance 속도장과 동일 초기 입자 집합의 반사실적 수송 비교'],
-  guide:['First compare class-only versus class-plus-waypoint flows under the same refined solver. Next hold the condition fixed and change NFE or solver; the lower graphs separate changes caused by conditions from numerical error.','먼저 동일한 정밀 적분기에서 군집 조건만 적용한 경우와 경유 조건까지 더한 경우를 비교한다. 다음에는 조건을 고정한 채 NFE나 Solver를 바꾸어 조건 자체의 효과와 수치 오차를 아래 그래프에서 분리한다.'],
+  name:['Guided routes through an exhibition hall','전시장 평면도에서 비교하는 안내 경로'],
+  purpose:['Start the same visitors at the entrance lobby. Choose Gallery A or B and add the information desk to compare which routes they take and how many reach each room.','같은 관람객이 입구 로비에서 출발. 전시실 A·B 중 어느 쪽을 선호하는지, 중앙 안내 지점을 경유하는지에 따라 경로와 도착 인원을 비교'],
+  plot:['Exhibition floor plan with visitor routes and guidance arrows','관람객 경로와 유도 방향을 보여주는 전시장 평면도'],
+  guide:['The floor plan shows paths from the lobby to the arrival regions. A room counts visitors inside its marked rectangle at the current time. Change the gallery or desk preference first, then keep both fixed while comparing solver error.','왼쪽 평면도에서 로비부터 전시실까지 관람객의 경로를 따라간다. 전시실 숫자는 현재 그 사각형 안에 있는 인원. 전시실이나 안내 경유를 바꿔 경로를 비교한 뒤, 두 조건을 고정하고 적분 오차를 비교한다.'],
   formula:'v(x,r) = 3[x + s(x,r) + ω∇log pᵣ(c|x) + λ(r)∇log h(x)]',
-  note:['The extra preference is a synthetic Gaussian potential h(x), not an obstacle, a physical crowd force, or a new learned classifier. The field, transported ensemble, conditional target share, and numerical error all use the same model and initial samples.','추가 선호는 합성 Gaussian Potential h(x)이며 장애물, 실제 군중의 물리력 또는 새로 학습한 분류기가 아니다. 이동장, 수송된 표본, 표적 비율, 수치 오차를 모두 동일한 모형과 초기 표본으로 계산한다.']
+  note:['The two components of the toy mixture are centered at the galleries. The blue arrows use the selected gallery preference. The green correction comes from the information desk during the middle of the route. The floor plan illustrates these smooth preferences.','혼합분포의 두 성분 중심은 전시실 A·B에 놓임. 파랑은 선택한 전시실 선호를 반영한 속도, 초록은 경로 중간에 중앙 안내 지점이 더하는 보정. 평면도는 이 부드러운 위치 선호를 읽기 위한 개념도.']
  }
 ];

@@ -1,5 +1,5 @@
-import './geometry3d.js?v=extension-synthesis-20261209';
-import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale, alpha, sigma } from './model.js?v=extension-synthesis-20261209';
+import './geometry3d.js?v=gallery-synthesis-20261209';
+import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale, alpha, sigma } from './model.js?v=gallery-synthesis-20261209';
 
 export const finish=.985;
 export const budgets=[8,12,16,24,32,48,64,96];
@@ -407,122 +407,127 @@ function galleryCounts(points){
     x>=zone.left&&x<=zone.right&&y>=zone.bottom&&y<=zone.top).length);
 }
 
+function galleryPlan(s,t,counts){
+  const selected=s.target==='right'?1:0;
+  let scene=rect(0,0,500,320,'#f8fafb')+
+    '<polygon points="'+hallOutline.map(position).map(coord).join(' ')+'" fill="#fff" stroke="#8294a0" stroke-width="1.5"/>'+
+    hallRect(-1.30,-2.16,1.30,-1.42,'#f0f3f5','none')+
+    hallRect(-.88,-2.60,.88,-2.20,'#eef3f6','none')+
+    line(position([-3.43,-1.42]),position([3.43,-1.42]),'#d7e0e6',1,'4 5');
+  galleryZones.forEach((zone,i)=>{
+    const [x,y]=position([galleryX[i],2.30]);
+    scene+=hallRect(zone.left,zone.bottom,zone.right,zone.top,i===selected?'#eaf0f3':'#f4f6f7','#aebdc6')+
+      text(x,y,i?t('Gallery B','전시실 B'):t('Gallery A','전시실 A'),palette.ref,'middle');
+    if(counts)scene+=text(x,y+16,counts[i]+t(' inside','명 도착'),palette.muted,'middle');
+  });
+  const [deskX,deskY]=position(desk);
+  scene+=hallRect(-.15,-.13,.15,.09,'#e7ecef','#a9b8c1')+
+    text(76,145,t('Information desk','중앙 안내 지점'),palette.muted)+line([190,148],[deskX-11,deskY-2],'#aebdc6');
+  if(s.waypoint){
+    const color=s.time>.22&&s.time<.82?palette.waypoint:'#afbec7';
+    scene+='<circle cx="'+deskX+'" cy="'+fmt(deskY,1)+'" r="'+fmt(s.radius*57,1)+
+      '" fill="none" stroke="'+color+'" stroke-dasharray="4 4" stroke-width="1.2"/>';
+  }
+  return scene+text(76,279,t('Entrance lobby','입구 로비'),palette.ref)+text(250,303,t('Entry','입구'),palette.muted,'middle');
+}
+function ensembleRms(a,b){
+  return Math.sqrt(a.reduce((sum,p,i)=>sum+norm(sub(p,b[i]))**2,0)/a.length);
+}
+function ensembleSpread(points){
+  const mean=scale(points.reduce(add,[0,0]),1/points.length);
+  return Math.sqrt(points.reduce((sum,p)=>sum+norm(sub(p,mean))**2,0)/points.length);
+}
 function renderCrowd(s,t){
-  // Integrative experiment: field changes versus numerical integration error.
-  const classTerm=guide(s.target,s.weight);
-  const spatialTerm={type:'region',center:waypoint,radius:s.radius,weight:s.waypointWeight,window:[.22,.82]};
-  const classTerms=[classTerm],combinedTerms=[classTerm,...(s.waypoint?[spatialTerm]:[])];
-  const starts=memo('synthesis-start',[s.seed,s.gap,s.spread],()=>startCloud(s,48));
-  const modelSignature=[s.seed,s.gap,s.spread,s.target,s.weight,s.waypoint,s.radius,s.waypointWeight];
-  const classRef=memo('synthesis-class-ref',[s.seed,s.gap,s.spread,s.target,s.weight],
-    ()=>starts.map(x=>solve(x,s,classTerms,320)));
+  const config={...s,centers:galleryX.map(x=>[x,2.10]),spread:.38};
+  const galleryTerm=guide(s.target,s.weight);
+  const deskTerm={type:'region',center:desk,radius:s.radius,weight:s.waypointWeight,window:[.22,.82]};
+  const directTerms=[galleryTerm],combinedTerms=[galleryTerm,...(s.waypoint?[deskTerm]:[])];
+  const starts=memo('synthesis-start',s.seed,()=>startCloud(s,48).map(([x,y])=>
+    [clamp(.62*x,-1.29,1.29),clamp(-1.80+.19*y,-2.15,-1.42)]));
+  const modelSignature=[s.seed,combinedTerms];
+  const directRef=memo('synthesis-gallery-ref',[s.seed,directTerms],()=>starts.map(x=>solve(x,config,directTerms,320)));
   const combinedRef=memo('synthesis-combined-ref',modelSignature,
-    ()=>s.waypoint?starts.map(x=>solve(x,s,combinedTerms,320)):classRef);
-  const approx=memo('synthesis-solver',[modelSignature,s.budget,s.method],
-    ()=>starts.map(x=>solve(x,s,combinedTerms,s.budget,s.method)));
+    ()=>s.waypoint?starts.map(x=>solve(x,config,combinedTerms,320)):directRef);
+  const integrationSignature=[modelSignature,s.budget,s.method];
+  const approx=memo('synthesis-solver',integrationSignature,()=>starts.map(x=>solve(x,config,combinedTerms,s.budget,s.method)));
   const r=s.time;
-  const classAt=classRef.map(p=>at(p,r)),combinedAt=combinedRef.map(p=>at(p,r)),approxAt=approx.map(p=>at(p,r));
-  const classOpts=options(s,classTerms),combinedOpts=options(s,combinedTerms);
-  const readField=(x,atR)=>field(x,atR,combinedOpts);
-  const classField=(x,atR)=>field(x,atR,classOpts);
-  const marker=position(waypoint);
-  const classMean=statistics([0,0],r,s).means[s.target==='right'?1:0];
+  const directAt=directRef.map(p=>at(p,r)),combinedAt=combinedRef.map(p=>at(p,r)),approxAt=approx.map(p=>at(p,r));
+  const directOpts=options(config,directTerms),combinedOpts=options(config,combinedTerms);
 
-  // Panel A — same physical x/y field in the exact common mixture,
-  // with guidance arrows drawn over the base score geometry.
-  let fieldScene=sceneGrid()+axisLabels();
-  for(let gx=-2.6;gx<=2.61;gx+=.65)for(let gy=-2.5;gy<=2.51;gy+=.65){
-    const x=[gx,gy],base=classField(x,r),change=sub(readField(x,r),base),anchor=position(x);
-    const moved=add(anchor,[9*base[0]/Math.max(2,norm(base)),-9*base[1]/Math.max(2,norm(base))]);
+  let fieldScene=galleryPlan(s,t);
+  for(let gx=-2.75;gx<=2.76;gx+=.55)for(let gy=-1.17;gy<=1.16;gy+=.46){
+    const x=[gx,gy],base=field(x,r,directOpts),change=sub(field(x,r,combinedOpts),base),anchor=position(x);
+    const moved=add(anchor,[12*base[0]/Math.max(2,norm(base)),-12*base[1]/Math.max(2,norm(base))]);
     fieldScene+=arrow(anchor,moved,palette.base,1.1);
     if(norm(change)>.08){
       const displacement=scale(change,12/Math.max(2,norm(change)));
-      fieldScene+=arrow(anchor,add(anchor,[displacement[0],-displacement[1]]),palette.waypoint,1.6);
+      fieldScene+=arrow(moved,add(moved,[displacement[0],-displacement[1]]),palette.waypoint,1.5);
     }
   }
-  const xGuide=position(classMean);
-  fieldScene+=dot(xGuide,7,'#fff',palette.guide)+text(xGuide[0]+10,xGuide[1]-10,t('Target class','표적 군집'),palette.guide);
-  if(s.waypoint){
-    fieldScene+=dot(marker,6,'white',palette.waypoint)+
-      '<circle cx="'+fmt(marker[0],1)+'" cy="'+fmt(marker[1],1)+'" r="'+fmt(s.radius*57,1)+'" fill="none" stroke="'+palette.waypoint+'" stroke-dasharray="5 5" opacity=".6"/>'+
-      text(marker[0]+10,marker[1]-10,t('Spatial potential','공간 Potential'),palette.waypoint);
-  }
-  fieldScene+=text(16,21,t('Blue: class-guided velocity  ·  Green: extra spatial correction','파랑: 군집 유도 속도  ·  초록: 추가 공간 보정'),palette.ref);
   map(7,0,fieldScene);
 
-  // Panel B — matched particles and counterfactual paths, rather than one visitor.
-  let ensemble=sceneGrid()+axisLabels()+boundary(s,r);
-  const step=Math.max(1,Math.floor(starts.length/24));
+  const counts=galleryCounts(combinedAt),finalCounts=galleryCounts(combinedRef.map(end));
+  let ensemble=galleryPlan(s,t,counts);
+  const step=2;
+  for(let i=0;i<starts.length;i+=8){
+    const remaining=combinedRef[i].filter((p,j)=>p.r>r&&j%4===0).map(p=>p.x);
+    ensemble+=poly([combinedAt[i],...remaining,end(combinedRef[i])].map(position),palette.waypoint,1,'3 4',.40);
+  }
   for(let i=0;i<starts.length;i++){
     if(i%step===0){
-      ensemble+=poly(pathUntil(classRef[i],r).map(position),palette.base,1.05,'',.33);
-      ensemble+=poly(pathUntil(combinedRef[i],r).map(position),palette.waypoint,1.25,'',.40);
+      ensemble+=poly(pathUntil(directRef[i],r).map(position),palette.base,1.05,'',.30);
+      ensemble+=poly(pathUntil(combinedRef[i],r).map(position),palette.waypoint,1.25,'',.43);
     }
-    const ca=position(classAt[i]),cb=position(combinedAt[i]);
-    if(i%4===0)ensemble+=line(ca,cb,'#b8c5cc',.8,'2 3');
-    ensemble+=dot(ca,2.2,palette.base,'none',.72)+dot(cb,2.6,palette.waypoint,'white',.80);
+    const direct=position(directAt[i]),combined=position(combinedAt[i]);
+    ensemble+=dot(direct,2.3,palette.base,'none',.72)+dot(combined,2.65,palette.waypoint,'white',.90);
   }
-  ensemble+=text(16,21,t('Same 48 starts · blue: class only · green: combined','동일 초기 입자 48개 · 파랑: 군집만 · 초록: 결합 조건'),palette.ref);
   map(7,1,ensemble);
 
   const timeline=Array.from({length:41},(_,i)=>i*finish/40);
-  const summaryAt=(times)=>{
-    const conditionEffect=[],solverError=[],classRate=[],combinedRate=[],classSpread=[],combinedSpread=[];
-    for(const tr of times){
-      const classParticles=classRef.map(p=>at(p,tr));
-      const both=combinedRef.map(p=>at(p,tr));
-      const approximate=approx.map(p=>at(p,tr));
-      const rms=(a,b)=>Math.sqrt(a.reduce((sum,p,i)=>sum+norm(sub(p,b[i]))**2,0)/a.length);
-      conditionEffect.push(rms(classParticles,both));
-      solverError.push(rms(approximate,both));
-      const fraction=points=>points.filter(x=>statistics(x,tr,s).logClass>-Math.log(2)).length/points.length;
-      classRate.push(fraction(classParticles));combinedRate.push(fraction(both));
-      const spread=points=>{const m=scale(points.reduce(add,[0,0]),1/points.length);return Math.sqrt(points.reduce((v,p)=>v+norm(sub(p,m))**2,0)/points.length);};
-      classSpread.push(spread(classParticles));combinedSpread.push(spread(both));
-    }
-    return {conditionEffect,solverError,classRate,combinedRate,classSpread,combinedSpread};
-  };
-  const history=summaryAt(timeline);
-  const plotTimeSeries=(node,values,colors,title,yMax,unit)=>{
-    const W=800,H=270,left=66,right=767,top=32,bottom=222;
+  const history=memo('synthesis-history',integrationSignature,()=>timeline.map(tr=>{
+    const direct=directRef.map(p=>at(p,tr)),both=combinedRef.map(p=>at(p,tr)),numeric=approx.map(p=>at(p,tr));
+    return {
+      conditionEffect:ensembleRms(direct,both),solverError:ensembleRms(numeric,both),
+      directSpread:ensembleSpread(direct),combinedSpread:ensembleSpread(both)
+    };
+  }));
+  function plotTimeSeries(node,series,colors,title,yMax){
+    const left=66,right=767,top=32,bottom=222;
     const X=x=>left+(right-left)*x/finish;
     const Y=y=>bottom-(bottom-top)*y/yMax;
-    let output=rect(0,0,W,H,'#f8fafb');
+    let output=rect(0,0,800,270,'#f8fafb');
     for(let k=0;k<=4;k++){
-      const y=yMax*k/4;
-      output+=line([left,Y(y)],[right,Y(y)],'#dde6ec',.9);
-      output+=text(left-9,Y(y)+4,(unit==='%'?fmt(y*100,0):fmt(y,3))+(unit==='%'?'%':''),palette.muted,'end');
+      const y=yMax*k/4, tick=finish*k/4;
+      output+=line([left,Y(y)],[right,Y(y)],'#dde6ec',.9)+text(left-9,Y(y)+4,fmt(y,3),palette.muted,'end');
+      output+=text(X(tick),245,fmt(tick,2),palette.muted,'middle');
     }
-    for(let k=0;k<=4;k++){const tick=finish*k/4;output+=text(X(tick),245,fmt(tick,2),palette.muted,'middle');}
     output+=text(20,21,title,palette.ref)+text(762,260,t('Generation time r','생성 시각 r'),palette.muted,'end');
-    values.forEach((curve,i)=>{const pts=curve.map((value,j)=>[X(timeline[j]),Y(value)]);
-      output+=poly(pts,colors[i],2.6);});
-    const current=X(r);
-    output+=line([current,top],[current,bottom],'#98aab6',1,'4 4');
-    values.forEach((curve,i)=>{
-      const interpolated=Math.min(39,Math.floor(r/finish*40));
-      const a=timeline[interpolated],b=timeline[interpolated+1];
-      const val=curve[interpolated]+(curve[interpolated+1]-curve[interpolated])*(r-a)/(b-a);
-      output+=dot([current,Y(val)],4.2,colors[i],'white');
+    const mark=X(r);
+    output+=line([mark,top],[mark,bottom],'#98aab6',1,'4 4');
+    series.forEach(({key,current},i)=>{
+      output+=poly(history.map((row,j)=>[X(timeline[j]),Y(row[key])]),colors[i],2.6);
+      output+=dot([mark,Y(current)],4.2,colors[i],'white');
     });
     map(7,node,output);
-  };
-  const maxDistance=Math.max(.04,...history.conditionEffect,...history.solverError)*1.10;
-  plotTimeSeries(2,[history.conditionEffect,history.solverError],[palette.waypoint,palette.guide],
-    t('RMS distance · condition effect vs solver error','RMS 거리 · 조건 효과와 Solver 오차'),maxDistance,'distance');
-  plotTimeSeries(3,[history.classSpread,history.combinedSpread],[palette.base,palette.waypoint],
-    t('Ensemble spread · class only vs combined','표본 산포 · 군집 조건만 vs 결합 조건'),Math.max(.2,...history.classSpread,...history.combinedSpread)*1.08,'distance');
-  const rms=(a,b)=>Math.sqrt(a.reduce((sum,p,i)=>sum+norm(sub(p,b[i]))**2,0)/a.length);
-  const frac=points=>points.filter(x=>statistics(x,r,s).logClass>-Math.log(2)).length/points.length;
+  }
+  const conditionEffect=ensembleRms(directAt,combinedAt),solverError=ensembleRms(approxAt,combinedAt);
+  const directSpread=ensembleSpread(directAt),combinedSpread=ensembleSpread(combinedAt);
+  plotTimeSeries(2,[{key:'conditionEffect',current:conditionEffect},{key:'solverError',current:solverError}],[palette.waypoint,palette.guide],
+    t('RMS distance · desk effect and numerical error','RMS 거리 · 안내 지점 경유 효과와 수치 오차'),
+    Math.max(.04,conditionEffect,solverError,...history.flatMap(p=>[p.conditionEffect,p.solverError]))*1.10);
+  plotTimeSeries(3,[{key:'directSpread',current:directSpread},{key:'combinedSpread',current:combinedSpread}],[palette.base,palette.waypoint],
+    t('Spread · gallery only vs gallery and desk','산포 · 전시실만 선택 vs 안내 지점 경유'),
+    Math.max(.2,directSpread,combinedSpread,...history.flatMap(p=>[p.directSpread,p.combinedSpread]))*1.08);
   results(7,[
-    [t('Condition effect (RMS)','조건 추가 효과 (RMS)'),fmt(rms(classAt,combinedAt),4),palette.waypoint],
-    [t('Numerical RMSE at fixed conditions','동일 조건의 수치 RMSE'),fmt(rms(approxAt,combinedAt),4),palette.guide],
-    [t('Target share · class only','표적 비율 · 군집 조건만'),percent(frac(classAt)),palette.base],
-    [t('Target share · combined','표적 비율 · 결합 조건'),percent(frac(combinedAt)),palette.waypoint]
+    [t('Gallery A / B now','현재 전시실 A / B'),counts.join(' / ')+t(' visitors','명')],
+    [t('Final arrivals A / B','최종 전시실 A / B'),finalCounts.join(' / ')+t(' visitors','명')],
+    [t('Desk preference effect (RMS)','안내 지점 경유 효과 (RMS)'),fmt(conditionEffect,4),palette.waypoint],
+    [t('Numerical RMSE at fixed conditions','동일 조건의 수치 RMSE'),fmt(solverError,4),palette.guide]
   ]);
-  keys(7,[[t('Class-only flow','군집 조건만'),palette.base],
-    [t('Class + spatial potential','군집 + 공간 Potential'),palette.waypoint],
-    [t('Numerical error to matched reference','동일 조건 기준의 수치 오차'),palette.guide]]);
+  keys(7,[[t('Gallery only','전시실 선호만'),palette.base],
+    [t('Gallery and optional desk preference','전시실 및 안내 지점 선호'),palette.waypoint],
+    [t('Projected remainder of selected paths','일부 관람객의 남은 경로'),palette.waypoint,'dashed'],
+    [t('Numerical error to the matched reference','같은 조건에서의 수치 오차'),palette.guide]]);
 }
 const renderers=[renderPaths,renderScore,renderTiming,renderConditions,renderBend,renderStep,renderBudget,renderCrowd];
 export const render=(i,s,t)=>renderers[i](s,t);
