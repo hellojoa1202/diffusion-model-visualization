@@ -127,13 +127,16 @@ figcaption { margin: 0 0 5px; font-size: 12px; line-height: 1.4; color: var(--bl
 .explanation h3 { margin: 0 0 8px; color: var(--ink); }
 .formula {
   margin-bottom: 10px;
-  padding: 6px 0 7px;
+  padding: 8px 0;
   border-block: 1px solid var(--line);
   color: #254a63;
-  font-family: Cambria,"Noto Serif",Georgia,serif;
   font-size: 16px;
-  overflow-wrap: anywhere;
 }
+.formula, .study-equation { overflow-x: auto; }
+.formula .katex-display, .study-equation .katex-display { margin: 0; }
+.formula .katex-display > .katex, .study-equation .katex-display > .katex { text-align: left; }
+.formula .katex, .study-equation .katex { font-size: 1em; }
+.experiment p > .katex { font-size: 1.06em; }
 .plot-key { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 13px; }
 .plot-key span { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
 .plot-key i { width: 15px; height: 0; flex: none; border-top: 2px solid var(--key); }
@@ -232,13 +235,11 @@ footer ul { padding-left: 20px; }
 .study-block { margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); }
 .study-block h4 { margin: 0 0 4px; color: var(--ink); font-size: 13px; line-height: 1.6; }
 .study-block .study-equation {
-  width: fit-content;
   max-width: 100%;
   color: #243c4c;
-  font: 16px/1.65 Cambria, Georgia, serif;
-  overflow-wrap: anywhere;
+  font-size: 16px;
+  padding: 3px 0;
 }
-.study-block .study-equation sub, .study-block .study-equation sup { font-size: 74%; }
 .study-block .study-equation + p:not(.study-equation) { margin-top: 6px; }
 .method-cost, .shown-method { margin-left: 6px; color: var(--muted); font-size: 11px; font-weight: 400; }
 .shown-method { border-left: 1px solid var(--line); padding-left: 6px; }

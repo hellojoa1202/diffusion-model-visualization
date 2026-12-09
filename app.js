@@ -1,6 +1,7 @@
-import { lectureNotes } from './lecture-notes.js?v=gallery-synthesis-20261209';
-import { chapters, title } from './content.js?v=gallery-synthesis-20261209';
-import { render, budgets, finish, names, timeFloor, bendPoint } from './plots.js?v=gallery-synthesis-20261209';
+import './vendor/katex-0.19.1/katex.min.js';
+import { lectureNotes } from './lecture-notes.js?v=katex-equations-20261209';
+import { chapters, title } from './content.js?v=katex-equations-20261209';
+import { render, budgets, finish, names, timeFloor, bendPoint } from './plots.js?v=katex-equations-20261209';
 
 const ko=document.documentElement.lang==='ko';
 const t=(en,kr)=>ko?kr:en;
@@ -78,9 +79,10 @@ const leftFig={
   6:['Final error versus evaluation budget','총 속도장 평가 횟수와 최종 오차'],
   7:['Guidance directions on the same floor plan','같은 평면도에서 본 전시실·안내 지점 유도 방향']
 };
-const formula=(markup,i)=>i===2
-  ? 'p̃ᵣ(x) ∝ pᵣ(x) p(c | x,r)<sup>ω</sup>'
-  : markup;
+function renderMath(source,displayMode=false) {
+  return globalThis.katex.renderToString(source,{displayMode,throwOnError:false});
+}
+const typeset=prose=>prose.replace(/\$([^$\n]+)\$/g,(_,math)=>renderMath(math));
 const short=['Paired paths|경로 비교','Guidance vectors|유도 벡터','Timing and density|유도 시점과 분포',
  'Multiple conditions|다중 조건','Path geometry|경로 기하','A solver step|한 스텝 비교',
  'Error and budget|수치 오차','Gallery routes|전시장 이동'];
@@ -94,12 +96,12 @@ function figure(i,j,label) {
    (interactive?' data-map="'+(space?'floor':'plane')+'"':'')+'></svg></figure>';
 }
 function explanationBlock(block) {
-  const math=(block.equations??[]).map(formula=>'<p class="study-equation" dir="ltr">'+formula+'</p>').join('');
+  const math=(block.equations??[]).map(formula=>'<div class="study-equation" dir="ltr">'+renderMath(formula,true)+'</div>').join('');
   const method=Number.isInteger(block.method);
   return '<section class="study-block"'+(method?' data-method-explanation="'+block.method+'"':'')+
     '><h4>'+t(...block.title)+(method?' <span class="method-cost">'+t(...block.cost)+'</span>'+
     ' <span class="shown-method" hidden>'+t('Shown above','현재 그림')+'</span>':'')+
-    '</h4>'+math+'<p>'+t(...block.text)+'</p></section>';
+    '</h4>'+math+'<p>'+typeset(t(...block.text))+'</p></section>';
 }
 function settings(i) {
   const controls=advancedControls(i), notes=lectureNotes[i];
@@ -107,7 +109,7 @@ function settings(i) {
     (controls?'<div class="control-callout"><h3>'+t('Individual controls','세부 조절')+
       '</h3><div class="toolbar controls">'+controls+'</div></div>':'')+
     '<div class="derivation"><h3>'+t('Equations and methods','수식 및 방법 설명')+'</h3>'+
-    (notes.intro?'<p class="study-intro">'+t(...notes.intro)+'</p>':'')+
+    (notes.intro?'<p class="study-intro">'+typeset(t(...notes.intro))+'</p>':'')+
     notes.blocks.map(explanationBlock).join('')+'<p class="lecture-source">'+t(...notes.source)+'</p></div></details>';
 }
 const stepViews=()=>'<div class="step-views" role="group" aria-label="'+t('Method drawn in the left plot','왼쪽 그림에 표시할 적분기')+'">'+
@@ -123,15 +125,15 @@ function section(chapter,i) {
   const next=i===4?'<button class="continue-study" type="button" data-compare-step>'+
     t('Compare this step in §6 →','이 지점의 한 스텝을 6번에서 비교 →')+'</button>':'';
   return '<section class="experiment" id="s'+i+'"><div class="section-heading"><span class="chapter-number">'+digit(i)+
-   '</span><div><h2>'+t(...chapter.name)+'</h2><p class="chapter-purpose">'+t(...chapter.purpose)+'</p></div></div>'+
+   '</span><div><h2>'+t(...chapter.name)+'</h2><p class="chapter-purpose">'+typeset(t(...chapter.purpose))+'</p></div></div>'+
    '<div class="toolbar">'+play+primary+'</div>'+(i===3?conditionSettings():i===5?stepViews():'')+
    (i===7?'<div class="extension-sequence"><span><b>01</b> '+t('Choose a gallery and the desk preference','전시실 선택과 안내 지점 경유')+'</span><span><b>02</b> '+t('Follow the same visitors from the lobby','같은 관람객의 이동 경로 비교')+'</span><span><b>03</b> '+t('Separate condition effects from solver errors','경유 효과와 수치 오차 구분')+'</span></div>':'')+'<div class="experiment-layout"><div class="visual"><div class="figure-grid'+(paired?' pair':'')+'">'+
    (i===7?figure(i,1,t(...secondFig[i]))+figure(i,0,t(...leftFig[i])):figure(i,0,t(...(leftFig[i]??chapter.plot)))+
      (paired?figure(i,1,t(...secondFig[i])):''))+'</div>'+profile+
-   '<div class="result" id="result-'+i+'"></div><div class="figure-guide"><p>'+t(...chapter.guide)+'</p>'+next+'</div>'+synthesis+
+   '<div class="result" id="result-'+i+'"></div><div class="figure-guide"><p>'+typeset(t(...chapter.guide))+'</p>'+next+'</div>'+synthesis+
    settings(i)+'</div>'+
    '<div class="explanation"><h3>'+t('Reading the figure','그림을 읽는 기준')+'</h3><div class="formula" dir="ltr">'+
-   formula(chapter.formula,i)+'</div><p>'+t(...chapter.note)+'</p><div class="plot-key" id="key-'+i+'"></div></div></div></section>';
+   renderMath(chapter.formula,true)+'</div><p>'+typeset(t(...chapter.note))+'</p><div class="plot-key" id="key-'+i+'"></div></div></div></section>';
 }
 $('#title').textContent=t(...title);
 document.title=t(...title);
