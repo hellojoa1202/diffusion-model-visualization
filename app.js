@@ -277,7 +277,7 @@ function renderParticleTimeSection(i,state){
  const pathsU=cached('spaceU'+i,key(un),()=>samples.map(x=>trajectory(x,un,'heun',96)));
  const pathsG=cached('spaceG'+i,key(opts),()=>samples.map(x=>trajectory(x,opts,'heun',96)));
  for(const [j,paths,col] of [[0,pathsU,'#3e7496'],[1,pathsG,'#ac5156']]){
-   const canvas=plot('p'+i+j);
+   const canvas=plot(''+i+j);
    spaceTrails(canvas,paths,state.r,{color:col});
  }
  const target=paths=>cloudAt(paths,state.r).filter(x=>statistics(x,state.r,state).logClass>-Math.log(2)).length/paths.length;
