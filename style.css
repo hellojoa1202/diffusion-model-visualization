@@ -133,10 +133,12 @@ html[lang="ko"] .opening h1 { max-width: 28ch; word-break: keep-all; }
 .experiment-controls { display: grid; gap: 10px; margin-bottom: 13px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .control-hint { color: var(--muted); font-size: 12px; line-height: 1.5; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 9px 12px; margin: 0; }
+.toolbar:has(.field-help) { align-items: start; }
 .toolbar .field { flex: 1 1 124px; max-width: 190px; min-width: 0; }
 .field > span { display: flex; justify-content: space-between; gap: 7px; color: var(--muted); font-size: 12px; line-height: 1.35; }
 .field output { color: var(--ink); font-variant-numeric: tabular-nums; }
 .field input[type=range] { margin: 9px 0 6px; }
+.field-help { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.45; }
 .check-field { display: flex; gap: 6px; align-items: center; min-height: 37px; font-size: 12px; }
 .check-field input { accent-color: var(--blue-ink); }
 .condition-control { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -170,6 +172,8 @@ figcaption { margin: 0 0 5px; color: var(--ink); font-size: 12px; font-weight: 5
 .experiment-plot text { font: 14px Inter, "Noto Sans KR", system-ui, sans-serif; pointer-events: none; }
 .experiment-plot.three-d text { font-size: 13px; }
 .experiment-plot[data-map] { cursor: crosshair; }
+.timing-schedule { margin-bottom: 12px; }
+.timing-schedule .experiment-plot { aspect-ratio: 520/115; }
 .error-profile { margin-top: 14px; }
 .error-profile .experiment-plot { aspect-ratio: 700/170; }
 .extension-analysis { display: grid; gap: 14px; margin-top: 14px; }
@@ -231,7 +235,7 @@ figcaption { margin: 0 0 5px; color: var(--ink); font-size: 12px; font-weight: 5
 .method-cost, .shown-method { margin-left: 5px; color: var(--muted); font-size: 11px; font-weight: 400; }
 .shown-method { padding-left: 5px; border-left: 1px solid var(--line); }
 .lecture-source { margin-top: 9px; color: var(--muted); font-size: 11px; }
-html[lang="ko"] :is(.intro, .research-questions, .model-setup, .section-heading, .control-hint, .figure-guide, .explanation, .derivation, figcaption) {
+html[lang="ko"] :is(.intro, .research-questions, .model-setup, .section-heading, .control-hint, .field-help, .figure-guide, .explanation, .derivation, figcaption) {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -280,5 +284,6 @@ footer ul { padding-left: 18px; }
   .figure-grid.pair figcaption { margin-bottom: 4px; }
   .figure-grid.pair { row-gap: 12px; }
   .experiment-plot text, .experiment-plot.three-d text { font-size: 16px; }
+  .timing-schedule .experiment-plot text { font-size: 18px; }
   .error-profile .experiment-plot text, .extension-analysis .experiment-plot text { font-size: 19px; }
 }

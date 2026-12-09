@@ -62,7 +62,7 @@ function timeFloor(x,y){
  const p=x-o[0],q=y-o[1];
  return [(p*d-q*b)/det,(a*q-c*p)/det];
 }
-function timePaths({series,r,end,current,contourLines=[],segment,trial}){
+function timePaths({series,r,end,current,contourLines=[],segment,trial,showGap=false}){
  const B=timeBound,H=timeHeight,project=timeCamera(),z=r/end*H;
  const point=({x,r})=>[...x,r/end*H];
  let s=axes(project,B,H,'r',[[0,'0'],[H/2,(end/2).toFixed(2)],[H,end.toFixed(3)]],'#4b667a');
@@ -81,8 +81,9 @@ function timePaths({series,r,end,current,contourLines=[],segment,trial}){
  for(const [i,item] of series.entries()){
   const trail=item.path.filter((p,j)=>p.r<r&&j%3===0).map(point);
   s+=path([...trail,[...current[i],z]],project,item.color,2.8);
-  s+=dot([...current[i],z],project,item.color,4.6,true);
  }
+ if(showGap)s+=path(current.map(x=>[...x,z]),project,INK,1.35,'4 3');
+ for(const [i,item] of series.entries())s+=dot([...current[i],z],project,item.color,4.6,true);
  s+=dot(point(series[0].path[0]),project,INK,4.4,true);
  if(segment){
   const a=point(segment[0]),b=point(segment.at(-1)),guess=point(trial);

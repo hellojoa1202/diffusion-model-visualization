@@ -73,8 +73,8 @@ export const chapters = [
       "출발점을 고정하고 목표 군집을 오른쪽에서 왼쪽으로 바꾸면 같은 시각의 빨간 점이 어느 쪽으로 이동하는지 볼 수 있습니다. 강도를 0으로 두면 전체 구간에서 두 점이 겹치고 아래의 거리도 0이 됩니다. 추가 설정의 좌표 슬라이더로도 같은 출발점을 옮길 수 있습니다."
     ],
     evidence: [
-      "The distance compares two solutions for one initial position. Both are deterministic once the start and field are fixed, so any separation here comes from the added guidance. The gray contours give the unconditional density at that time and show where the two positions sit relative to the base mixture.",
-      "거리 수치는 초기 위치 하나에 대해 두 속도장이 만드는 위치 차이를 나타냅니다. 출발점과 속도장이 정해지면 각 경로도 정해지므로, 두 점 사이의 차이는 유도항을 더한 효과입니다. 회색 등고선은 그 시각의 기본 밀도를 표시해서 두 점이 혼합분포의 어느 부분에 있는지 보여줍니다."
+      "The dashed segment connects the two positions within the selected time slice. The readout measures their distance in the model’s spatial coordinates. For a shared start, the change comes from the added guidance. The gray contours place both positions against the unconditional density at that time.",
+      "진한 점선은 선택한 시간 단면 안에서 두 위치를 잇습니다. 아래 수치는 모형의 공간 좌표에서 잰 거리입니다. 같은 출발점으로 비교하므로 이 차이가 유도항을 더한 효과입니다. 회색 등고선으로 두 점이 같은 시각의 기본 밀도에서 어느 부분에 있는지 볼 수 있습니다."
     ],
     formula: tex`\begin{gathered}\frac{\mathrm{d}x}{\mathrm{d}r}=v(x,r)\\ v(x,r)=3[x+s_g(x,r)]\end{gathered}`,
     note: [
@@ -92,8 +92,8 @@ export const chapters = [
       "왼쪽 표면의 높이는 관측점이 선택한 군집에 속할 사후확률입니다. 오른쪽 평면을 클릭하면 두 그림의 관측점이 함께 이동하므로, 같은 위치의 확률 높이와 score에 더하는 벡터의 방향·크기를 비교할 수 있습니다. 관측점을 고정한 채 목표를 바꾸면 두 군집 중 어느 쪽을 선호하느냐에 따라 조건 벡터의 방향이 반대로 바뀝니다."
     ],
     controls: [
-      "Click the plane to locate the probe. Strength scales the added vector and leaves the probability surface fixed.",
-      "평면을 클릭하면 관측점이 옮겨집니다. 유도 강도를 바꾸면 벡터 길이가 달라지고 확률 표면은 그대로입니다."
+      "Click the right plane to locate the probe on both figures.",
+      "오른쪽 평면을 클릭하면 두 그림의 관측점이 함께 움직입니다."
     ],
     plot: [
       "Class posterior and score vector addition",
@@ -123,26 +123,26 @@ export const chapters = [
       "두 그림은 같은 초기 표본 128개를 도착 시각까지 이동시킨 결과입니다. 왼쪽은 출발부터 목표 군집을 선호하고, 오른쪽은 기본 속도장을 따라가다가 지정한 시각부터 유도를 받습니다. 강도를 고정하고 오른쪽의 시작만 늦추면, 유도를 받는 구간의 길이에 따라 도착점의 밀도와 목표 영역에 모인 비율이 어떻게 변하는지 볼 수 있습니다."
     ],
     controls: [
-      "Strength applies to both panels. The onset slider selects one of the shared time grid points for the right panel.",
-      "강도는 두 그림에 함께 적용됩니다. 시작 시각은 공통 시간 격자에서 고르며 오른쪽에만 적용됩니다."
+      "Both runs share the same samples and strength. The red bands show the times when guidance acts.",
+      "두 실험의 초기 표본과 유도 강도는 같습니다. 빨간 띠는 유도가 적용되는 시간 구간입니다."
     ],
     plot: [
       "Endpoint densities under early and delayed guidance",
       "처음부터 유도한 경우와 늦게 유도한 경우의 도착 밀도"
     ],
     guide: [
-      "At onset zero, both runs use the same field from the start and the surfaces coincide. As the right onset moves toward the endpoint, a second peak can remain and the target share can fall. The two surfaces use the same smoothing width and vertical scale, so their heights are comparable within each pair.",
-      "시작 시각을 0에 두면 두 경우가 출발부터 같은 속도장을 사용해 표면이 겹칩니다. 오른쪽의 시작을 도착 시각 쪽으로 옮기면 반대편 봉우리가 남거나 목표 영역의 비율이 줄어드는 모습을 볼 수 있습니다. 한 쌍의 표면에는 같은 평활화 폭과 세로 눈금을 적용합니다."
+      "At onset zero, the two schedules and endpoint distributions match. With positive strength, moving the right onset later shortens its guided interval. The map shows where density remains on both sides of the dashed target boundary. Switching to the 3D surface displays that same density as height. Both views use a fixed density scale from 0 to 2.",
+      "시작 시각이 0이면 두 실험의 속도장과 도착점 분포가 일치합니다. 유도 강도가 양수일 때 오른쪽의 시작을 늦추면 유도 구간이 짧아집니다. 밀도 지도에서는 점선으로 표시한 목표 영역 경계 양쪽에 도착점이 얼마나 모이는지 볼 수 있고, 3D 표면에서는 같은 밀도를 높이로 읽을 수 있습니다. 두 보기 모두 밀도 눈금을 0~2로 고정합니다."
     ],
     evidence: [
-      "Each run uses 64 Heun steps on the same generation time grid. The target share counts endpoints with $p_r(c\\mid x)>0.5$, and the spread describes how far those endpoints lie from their own mean. The two runs can share the same endpoint field and still deliver different samples there because they follow different fields earlier.",
-      "두 경우 모두 같은 생성 시간 격자에서 Heun 64스텝을 사용합니다. 목표 영역 비율은 도착점에서 $p_r(c\\mid x)>0.5$인 표본을 세고, 영역 내 산포는 그 표본들이 자신의 평균 위치에서 얼마나 떨어져 있는지를 나타냅니다. 마지막 속도장이 같아도 그 전에 거친 속도장이 다르면 도착 표본이 달라질 수 있습니다."
+      "Each run uses 64 Heun steps on the same time grid. The target share counts all endpoints with $p_r(c\\mid x)>0.5$, including any outside the plotted window. Spread describes how far those endpoints lie from their mean. Runs with the same final field may deliver different samples there because they traveled through different fields earlier.",
+      "두 실험 모두 같은 시간 격자에서 Heun 64스텝을 사용합니다. 목표 영역 비율은 그림 범위 밖까지 포함한 도착점 전체에서 $p_r(c\\mid x)>0.5$인 표본을 세어 계산합니다. 산포는 그 표본들이 자신의 평균에서 얼마나 떨어져 있는지 나타냅니다. 마지막 속도장이 같아도 그 전에 거친 속도장이 다르면 도착 표본도 달라질 수 있습니다."
     ],
     formula: tex`\begin{gathered}s_g=s+w(r)\,\nabla_x\log p_r(c\mid x)\\
     w(r)=\begin{cases}0&r<r_{\mathrm{on}}\\ \omega&r\ge r_{\mathrm{on}}\end{cases}\end{gathered}`,
     note: [
-      "The switch time $r_{\\mathrm{on}}$ is zero on the left and selectable on the right. Each surface is a smoothed estimate from the integrated endpoints at $r=0.985$. The fixed-time density obtained by reweighting $p_r$ with the class probability is a separate quantity, derived below.",
-      "유도 시작 시각 $r_{\\mathrm{on}}$은 왼쪽에서 0이고 오른쪽에서 조절할 수 있습니다. 두 표면은 $r=0.985$까지 적분한 도착점을 평활화해서 얻습니다. 한 시각의 기본 밀도를 조건 확률로 재가중한 밀도는 아래 수식 해설에서 따로 다룹니다."
+      "The switch time $r_{\\mathrm{on}}$ is zero on the left and selectable on the right. The map and surface use the same smoothed density estimate from integrated endpoints at $r=0.985$. The derivation below also explains the fixed-time density obtained by reweighting $p_r$ with the class probability.",
+      "유도 시작 시각 $r_{\\mathrm{on}}$은 왼쪽에서 0이고 오른쪽에서 조절할 수 있습니다. 지도와 표면은 모두 $r=0.985$까지 적분한 도착점을 평활화한 밀도를 보여줍니다. 아래 수식 해설에서는 한 시각의 기본 밀도를 조건 확률로 재가중한 밀도도 설명합니다."
     ]
   },
   {
@@ -167,8 +167,8 @@ export const chapters = [
       "경유점과 떨어진 같은 관측점에서 강도를 고정하고 경유 반경을 1.00에서 0.50으로 낮추면 경유 벡터 크기는 네 배가 됩니다. 왼쪽 선호를 더했을 때 개별 벡터가 길어도 점선으로 그린 합은 짧아질 수 있습니다. 설정에 따라 화면 배율이 달라지므로 실제 길이 변화는 눈금과 아래 수치에서 확인할 수 있습니다."
     ],
     evidence: [
-      "The sum length divided by the sum of individual lengths quantifies cancellation at the probe. It is near one when the vectors reinforce each other and approaches zero as they cancel. The endpoint panel measures the effect of these additions along the entire path. Hollow points mark the unguided endpoints, and filled markers group guided endpoints that fall close together.",
-      "합성 벡터 길이를 개별 벡터 길이의 합으로 나눈 값은 관측점에서 방향이 얼마나 상쇄되는지 보여줍니다. 벡터가 같은 방향이면 1에 가깝고 서로 상쇄되면 0에 가까워집니다. 오른쪽의 도착점은 전체 경로에서 여러 위치의 합성 속도를 거친 결과입니다. 빈 점은 기본 도착점이고, 채운 원은 가까운 유도 도착점을 묶어 표시합니다."
+      "The sum length divided by the sum of individual lengths quantifies cancellation at the probe. It is near one when the vectors reinforce each other and approaches zero as they cancel. Hollow points mark the unguided endpoints, and filled markers group nearby guided endpoints. The RMS shift pairs the two endpoints from each start. It can change even when the count on each side of the decision boundary stays the same.",
+      "합성 벡터 길이를 개별 벡터 길이의 합으로 나눈 값은 관측점에서 방향이 얼마나 상쇄되는지 보여줍니다. 벡터가 같은 방향이면 1에 가깝고 서로 상쇄되면 0에 가까워집니다. 빈 점은 기본 도착점이고, 채운 원은 가까운 유도 도착점을 묶어 표시합니다. 도착점 RMS 이동량은 같은 출발점에서 나온 두 도착점을 짝지어 계산합니다. 경계 양쪽의 표본 수가 같아도 각 표본이 위치를 옮기면 이 수치가 바뀝니다."
     ],
     formula: tex`\Delta s=\sum_i\omega_i\nabla_x\log h_i(x,r)`,
     note: [
@@ -217,8 +217,8 @@ export const chapters = [
       "세 적분기에 같은 출발점, 같은 유도 속도장, 같은 시간 간격을 줍니다. Euler, Heun, DPM-Solver-1 버튼을 선택하면 각 방법이 다음 위치를 어떻게 계산하는지 왼쪽에서 볼 수 있습니다. 오른쪽은 정밀 적분으로 얻은 도착점을 중심에 놓고 세 방법의 결과를 확대해 보여줍니다. 중심에서 각 색 점까지의 거리를 보면 같은 구간을 적분할 때의 오차를 비교할 수 있습니다."
     ],
     controls: [
-      "Step length changes the common interval. The method buttons change the construction on the left.",
-      "스텝 간격은 세 방법에 함께 적용됩니다. 적분기 버튼은 왼쪽에서 표시할 계산 과정을 바꿉니다."
+      "Step length changes the common interval. The method buttons share the same drawing scale for that interval.",
+      "스텝 간격은 세 방법에 함께 적용됩니다. 같은 구간에서 적분기를 바꿀 때 왼쪽 그림은 같은 배율을 씁니다."
     ],
     plot: [
       "One-step construction and endpoint offsets",

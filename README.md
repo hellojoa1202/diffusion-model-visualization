@@ -24,7 +24,7 @@ This project follows a class preference from a change in the score at one point 
 | --- | --- |
 | 01 · Paired paths | Pick a shared start on the floor of the 3D plot. Change the target or strength and use playback or the time slider to compare the dots on one time slice. At zero strength the paths coincide. |
 | 02 · Score geometry | Click the plane to move the probe. Compare the target probability on the surface, the class correction and the combined score at the same point. |
-| 03 · Guidance timing | Hold strength fixed and move the delayed onset. Compare two endpoint surfaces on the same height scale and read the share and spread inside the target region. |
+| 03 · Guidance timing | Hold strength fixed and move the delayed onset. The time bars show when guidance acts. Compare the target counts and switch between the density map and the 3D surface. |
 | 04 · Multiple conditions | Add the right preference, waypoint, and left preference in sequence. Adjust their weights or the waypoint radius and compare the local vector sum with the full endpoint cloud. |
 | 05–06 · Path geometry and one step | Select a point on the path. Compare the tangent prediction with the refined curve and carry the same interval into the three solver constructions. |
 | 07 · Evaluation budget | Choose a strength and total field evaluation count. The left graph gives endpoint error across budgets. The right graph shows how position error develops for the selected budget. |
@@ -38,6 +38,10 @@ For a short walkthrough, follow experiments 02, 03, and 07 from the class gradie
 
 *Experiment 02. The surface height is class probability. The red correction starts at the tip of the blue base score.*
 
+![Animated experiment 03 showing the guided interval shrinking and the delayed endpoint cloud changing as the onset moves from 0 to 0.985](figures/03-guidance-timing.gif)
+
+*Experiment 03. The same 128 starts and guidance strength are used throughout. The dashed line marks the target boundary. The right panel shows how delaying guidance changes the endpoint density and the target count.*
+
 ![Experiment 04 showing the weighted condition vectors at a probe and the endpoints produced from shared initial samples](figures/04-multiple-conditions.png)
 
 *Experiment 04. Adding the soft waypoint changes both the local guidance direction and the cloud of endpoints.*
@@ -45,7 +49,7 @@ For a short walkthrough, follow experiments 02, 03, and 07 from the class gradie
 ### 3. Key implementation details
 
 - **Analytic field.** [model.js](model.js) evaluates the noisy mixture, its posterior weights, its score and the guidance terms. The main mixture has centers $(-1.9,-0.32)$ and $(1.9,0.32)$ and a data component standard deviation of 0.44. Ensemble comparisons use seeded points drawn from the noisy marginal at $r=0$. The displayed run ends at $r=0.985$, with residual noise.
-- **Shared time grid.** The onset comparison uses 128 identical starts and 64 Heun steps in each run. The onset falls on the common grid. Each step evaluates the field belonging to its own interval. Both endpoint surfaces use Gaussian smoothing with bandwidth 0.30.
+- **Shared time grid.** The onset comparison uses 128 identical starts and 64 Heun steps in each run. The onset falls on the common grid. Each step evaluates the field belonging to its own interval. Both density views use Gaussian smoothing with bandwidth 0.30 and a fixed scale from 0 to 2. The map marks the class posterior boundary at 0.5.
 - **Solvers and error.** Euler and DPM-Solver-1 use one field evaluation per step. Heun uses two. DPM-Solver-1 integrates the linear VP term analytically and freezes the noise estimate within the step, giving the deterministic DDIM update on the same schedule and grid. The budget experiment uses 16 paired starts and a 768-step Heun reference computed separately in each field. It measures RMS Euclidean error in model coordinates.
 - **Web implementation.** Both languages share the numerical model and plot code. SVG renders the plots and orthographic 3D views. KaTeX renders equations in the browser. To run locally, serve the repository root with `python3 -m http.server 8000` and open `http://localhost:8000/`. Run the numerical checks with `npm test`.
 

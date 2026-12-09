@@ -1,8 +1,9 @@
-import './geometry3d.js?v=gallery-synthesis-20261209';
+import './geometry3d.js?v=visual-review';
 import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale, alpha, sigma } from './model.js?v=gallery-synthesis-20261209';
 
 export const finish=.985;
 export const timingSteps=64;
+export const timingOnset=step=>finish*step/timingSteps;
 export const budgets=[8,12,16,24,32,48,64,96];
 export const names=['Euler','Heun','DPM-Solver-1'];
 const methods=['euler','heun','dpm'];
@@ -88,7 +89,7 @@ function rate(points,s){
   const inTarget=points.filter(x=>statistics(x,finish,s).logClass>-Math.log(2)), n=inTarget.length;
   const mean=n?scale(inTarget.reduce(add,[0,0]),1/n):[0,0];
   const spread=n?Math.sqrt(inTarget.reduce((sum,x)=>sum+norm(sub(x,mean))**2,0)/n):null;
-  return {share:n/points.length,spread};
+  return {count:n,share:n/points.length,spread};
 }
 const percent=x=>fmt(x*100,0)+'%';
 function groupedEndpoints(points,s){
@@ -108,10 +109,10 @@ function groupedEndpoints(points,s){
       (bin.n>=9?text(p[0],p[1]+4,bin.n,'#fff','middle'):'');
   }).join('');
 }
-function boundary(s,r){
+function boundary(s,r,project=position){
   const [left,right]=statistics([0,0],r,s).means, mid=scale(add(left,right),.5);
   const normal=sub(right,left), tangent=[-normal[1],normal[0]], step=scale(tangent,6/norm(tangent));
-  return line(position(sub(mid,step)),position(add(mid,step)),'#788b98',1.25,'5 5');
+  return line(project(sub(mid,step)),project(add(mid,step)),'#647b8c',1.25,'5 5');
 }
 function probabilityContours(s,r){
   const means=statistics([0,0],r,s).means, mid=scale(add(means[0],means[1]),.5);
@@ -134,10 +135,11 @@ function renderPaths(s,t){
   const contourLines=memo('space-contours',r,()=>G.contours(x=>Math.exp(statistics(x,r,s).logP),r,3.15,32));
   map(0,0,G.timePaths({
     series:[{path:plain,color:palette.base},{path:guided,color:palette.guide}],
-    r,end:finish,current:[a,b],contourLines
+    r,end:finish,current:[a,b],contourLines,showGap:true
   }));
   keys(0,[[t('Base flow','기본 경로'),palette.base],[t('Guided flow','유도 경로'),palette.guide],
-    [t('Shared start','공통 출발점'),palette.ref,'ring'],[t('Current time slice','현재 시각 단면'), '#678396','dashed']]);
+    [t('Shared start','공통 출발점'),palette.ref,'ring'],
+    [t('Gap at the current time','같은 시각의 위치 차이'),palette.ref,'dashed']]);
   results(0,[[t('Generation time r','생성 시각 r'),fmt(r,3)],[t('Distance between current points','현재 두 점 사이 거리'),fmt(norm(sub(a,b)),3)]]);
 }
 function renderScore(s,t){
@@ -163,9 +165,66 @@ function sampleDensity(points){
   const h=.30, coefficient=1/(points.length*2*Math.PI*h*h);
   return ([x,y])=>coefficient*points.reduce((total,[a,b])=>total+Math.exp(-((x-a)**2+(y-b)**2)/(2*h*h)),0);
 }
+function densityShade(value){
+  const amount=Math.sqrt(clamp(value/2,0,1));
+  const low=[252,247,247],high=[159,50,64];
+  const rgb=low.map((v,i)=>Math.round(v+(high[i]-v)*amount));
+  return 'rgb('+rgb.join(',')+')';
+}
+function endpointDensityMap(points,s,t,index){
+  const B=3,N=37;
+  const left=104,top=27,size=274,cell=size/N;
+  const side=fmt(cell+.12,2);
+  const project=([x,y])=>[left+size*(x+B)/(2*B),top+size*(B-y)/(2*B)];
+  const density=sampleDensity(points),domain='timing-domain-'+index;
+  const cells=new Map();
+  let out=rect(0,0,500,350,'#f8fafb')+'<defs><clipPath id="'+domain+'">'+
+    rect(left,top,size,size,'white')+'</clipPath></defs><g clip-path="url(#'+domain+')">';
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const p=[-B+2*B*(i+.5)/N,B-2*B*(j+.5)/N];
+    const fill=densityShade(density(p));
+    const tile='M'+fmt(left+i*cell,2)+','+fmt(top+j*cell,2)+'h'+side+'v'+side+'h-'+side+'z';
+    cells.set(fill,(cells.get(fill)??'')+tile);
+  }
+  for(const [fill,path] of cells)out+='<path d="'+path+'" fill="'+fill+'"/>';
+  out+=boundary(s,finish,project);
+  for(const point of points){
+    const inTarget=statistics(point,finish,s).logClass>-Math.log(2);
+    out+=dot(project(point),1.85,inTarget?palette.guide:palette.base,'white',.87);
+  }
+  out+='</g>'+rect(left,top,size,size,'none','#bacbd4');
+  for(const tick of [-B,0,B]){
+    const [x,y]=project([tick,tick]);
+    out+=text(x,323,tick,palette.muted,'middle')+text(left-9,y+4,tick,palette.muted,'end');
+  }
+  out+=text(left+size+10,323,'x₁')+text(left-15,19,'x₂',palette.muted,'end');
+  const height=150,barX=415,barY=96,bins=36;
+  out+=text(barX-10,82,t('Density','밀도'));
+  for(let i=0;i<bins;i++){
+    out+=rect(barX,barY+height*i/bins,12,height/bins+.12,densityShade(2*(1-(i+.5)/bins)));
+  }
+  for(const value of [2,1,0])out+=text(barX+20,barY+height*(1-value/2)+4,value);
+  return out;
+}
+function drawTimingSchedule(onset,weight,t){
+  const x0=119,x1=489,width=x1-x0;
+  const split=x0+width*(onset/finish);
+  const baseFill='#c8dfec',activeFill='#c9858e';
+  const active=weight>0?activeFill:baseFill;
+  let out=rect(0,0,520,115,'#f8fafb');
+  out+=rect(x0,10,11,11,baseFill)+text(x0+17,21,t('Base field','기본 속도장'));
+  out+=rect(x0+132,10,11,11,activeFill)+text(x0+149,21,t('Guidance on','유도 적용'));
+  out+=text(14,48,t('From start','처음부터'))+rect(x0,37,width,14,active);
+  out+=text(14,74,t('Delayed','늦게 시작'))+rect(x0,63,width,14,baseFill)+rect(split,63,x1-split,14,active);
+  out+=line([split,60],[split,91],palette.ref,1.3,'3 2');
+  out+=line([x0,90],[x1,90],'#a4b4bf',1.1);
+  out+=text(14,106,t('Time r','시각 r'))+text(x0,106,'0')+text(x1,106,finish.toFixed(3),palette.muted,'end')+
+    text((x0+x1)/2,106,t('Delayed onset ','선택한 시작 시각 ')+fmt(onset,3),palette.ref,'middle');
+  map(2,2,out);
+}
 function renderTiming(s,t){
   const starts=sample(2,s,128), conditions=[guide(s.target,s.weight)];
-  const split=s.onsetStep, onset=finish*split/timingSteps;
+  const split=s.onsetStep, onset=timingOnset(split);
   const early=memo('cloud-early',[s.seed,conditions],
     ()=>starts.map(x=>end(solve(x,s,conditions,2*timingSteps))));
   const late=memo('cloud-late',[s.seed,split,conditions],()=>{
@@ -178,24 +237,26 @@ function renderTiming(s,t){
     const guided=options(s,conditions);
     return plain.map(x=>end(integrate(x,finish,2*(timingSteps-split),guided,'heun',onset)));
   });
-  const surfaces=memo('timing-surfaces',[s.seed,split,conditions,t('en','ko')],()=>{
-    const density=[sampleDensity(early),sampleDensity(late)], bound=3;
-    let peak=0;
-    for(const fn of density)for(let j=0;j<=48;j++)for(let i=0;i<=48;i++){
-      peak=Math.max(peak,fn([-bound+2*bound*i/48,-bound+2*bound*j/48]));
-    }
-    const ceiling=Math.ceil(2*peak+.02)/2;
-    return density.map((fn,i)=>G.surface({density:fn,t:finish,bound,maxDensity:ceiling,n:28,
-      verticalLabel:t('Density','밀도'),color:palette.guide,points:i===0?early:late,filled:true,width:500,pixels:350}));
-  });
-  map(2,0,surfaces[0]);
-  map(2,1,surfaces[1]);
+  const surface=s.densityView==='surface';
+  // A normalized KDE with bandwidth 0.30 has height at most 1/(2π·0.30²) < 2.
+  const views=[early,late].map((points,i)=>memo((surface?'timing-surface-':'timing-map-')+i,
+    [s.seed,i===0?0:split,conditions,t('en','ko')],()=>surface?
+      G.surface({density:sampleDensity(points),t:finish,bound:3,maxDensity:2,n:28,
+        verticalLabel:t('Density','밀도'),color:palette.guide,points,filled:true,width:500,pixels:350}):
+      endpointDensityMap(points,s,t,i)));
+  map(2,0,views[0]);
+  map(2,1,views[1]);
+  drawTimingSchedule(onset,s.weight,t);
   const a=rate(early,s),b=rate(late,s);
+  const targetShare=summary=>summary.count+'/'+starts.length+' ('+percent(summary.share)+')';
   const spread=x=>x===null?'—':fmt(x,3);
-  results(2,[[t('Target share · early → delayed','목표 영역 비율 · 처음 → 늦게'),percent(a.share)+' → '+percent(b.share),palette.guide],
+  results(2,[[t('In target · from start','처음부터 유도 · 목표 영역'),targetShare(a),palette.guide],
+    [t('In target · delayed','늦게 유도 · 목표 영역'),targetShare(b),palette.guide],
     [t('Spread in target · early → delayed','목표 영역 산포 · 처음 → 늦게'),spread(a.spread)+' → '+spread(b.spread)]]);
-  keys(2,[[t('Estimated endpoint density','도착점의 추정 밀도'),palette.guide],
-    [t('One shared vertical scale','두 그림의 세로 눈금 동일'),'#788b98','dashed']]);
+  keys(2,surface?[[t('Endpoint density, height 0–2','도착 밀도 높이 0–2'),palette.guide]]:
+    [[t('Target-side endpoints','목표 영역 도착점'),palette.guide,'ring'],
+    [t('Other endpoints','그 밖의 도착점'),palette.base,'ring'],
+    [t('Boundary where target probability is 0.5','목표 군집 확률 0.5 경계'),'#647b8c','dashed']]);
 }
 function conditionsOf(s){
   return [guide('right',s.weight),region(s.radius,s.waypointWeight),guide('left',s.leftWeight)].slice(0,s.conditionCount);
@@ -226,6 +287,7 @@ function renderConditions(s,t){
   const labels=[t('Right cluster','오른쪽 군집'),t('Waypoint','경유 영역'),t('Left cluster','왼쪽 군집')];
   const termMetrics=terms.map((term,i)=>[labels[i]+' ‖Δs'+['₁','₂','₃'][i]+'‖',fmt(norm(term.vector)),conditionColors[i]]);
   results(3,[...termMetrics,[t('Net ‖Δs‖ / sum of arrow lengths','합성 벡터 길이 / 개별 길이 합'),strength>0?percent(norm(sum)/strength):'—'],
+    [t('Endpoint shift from base (RMS)','기본 대비 도착점 RMS 이동량'),fmt(ensembleRms(points,plain))],
     [t('Endpoints on the right','오른쪽 도착 비율'),percent(rate(points,right).share),palette.guide]]);
   keys(3,[...terms.map((_,i)=>[labels[i],conditionColors[i]]),[t('Resultant guidance','합성 유도 벡터'),palette.ref,'dashed'],
     [t('Unguided endpoints','기본 경로 도착점'),'#8197a6','ring']]);
@@ -303,17 +365,17 @@ function renderStep(s,t){
   const ref=end(integrate(x,next,256,opts,'heun',r));
   const errors=points.map(p=>norm(sub(p,ref)));
   const selected=s.stepView, ratio=alpha(next)/alpha(r), scaledPoint=scale(x,ratio);
-  const intermediate=selected===1?[trial,second]:selected===2?[scaledPoint]:[];
-  const extent=Math.max(.003,...[...points,...intermediate,ref].map(p=>norm(sub(p,x))));
+  const extent=Math.max(.003,...[...points,trial,second,scaledPoint,ref].map(p=>norm(sub(p,x))));
   const center=[235,162], gain=107/extent;
   const project=p=>add(center,[(p[0]-x[0])*gain,(x[1]-p[1])*gain]);
   const landing=project(points[selected]), trialP=project(trial), secondP=project(second);
   const color=solverColors[selected];
   const label=(p,mark,ink=palette.muted,offset=-9)=>text(clamp(p[0]+8,24,443),clamp(p[1]+offset,53,267),mark,ink);
   let diagram=rect(0,0,500,320,'#f8fafb')+line([37,162],[463,162],'#e1e8ed')+
-    line([235,45],[235,278],'#e1e8ed')+text(18,26,names[selected],palette.ref);
+    line([235,45],[235,278],'#e1e8ed')+text(18,26,names[selected],palette.ref)+
+    text(482,26,'r = '+fmt(r,3)+' → '+fmt(next,3),palette.muted,'end');
   if(selected===1){
-    diagram+=arrow(center,trialP,palette.base,2.5)+label(trialP,'hk₁',palette.base,21)+
+    diagram+=arrow(center,trialP,palette.base,2.5)+label(trialP,'hk₁',palette.base,-19)+
       arrow(trialP,secondP,palette.guide,2.5,'5 4')+label(secondP,'hk₂',palette.guide,-24)+
       line(landing,secondP,'#8795a0',1.4,'3 4')+dot(trialP,4,'white',palette.base)+
       text(18,299,t('Heun advances by the average of the two slopes','두 기울기의 평균으로 한 스텝 이동'));

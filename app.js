@@ -1,43 +1,56 @@
 import './vendor/katex-0.19.1/katex.min.js';
-import { lectureNotes } from './lecture-notes.js?v=final-guide';
-import { chapters, researchQuestions, title } from './content.js?v=final-guide';
-import { render, budgets, finish, timingSteps, names, timeFloor, bendPoint } from './plots.js?v=final-guide';
+import { lectureNotes } from './lecture-notes.js?v=visual-review';
+import { chapters, researchQuestions, title } from './content.js?v=visual-review';
+import { render, budgets, finish, timingSteps, timingOnset, names, timeFloor, bendPoint } from './plots.js?v=visual-review';
 
 const ko=document.documentElement.lang==='ko';
 const t=(en,kr)=>ko?kr:en;
 const $=selector=>document.querySelector(selector);
 const state=chapters.map((_,i)=>({
   count:2,gap:1.9,spread:.44,seed:91,target:'right',
-  weight:i===2?.6:i===7?.18:1.6,time:i===0?.82:i===7?.72:i===5?.54:.69, onsetStep:53,
+  weight:i===2?.6:i===7?.18:1.6,time:i===0?.82:i===7?.72:.69, onsetStep:53,
   x:i===0?-.5:i===4?.12:-.17, y:i===0?.78:i===4?.85:.46,
   conditionCount:2, radius:i===7?.90:.92, waypointWeight:i===7?.80:.65, leftWeight:1.2, waypoint:true,
-  h:.22,budget:24,method:'heun',stepView:1
+  h:.22,budget:24,method:'heun',stepView:1,densityView:'map'
 }));
+Object.assign(state[5],{x:-.8,y:2,time:.78,h:.18});
 const playable=new Set([0,7]);
 const digit=i=>i===7?t('Extension','확장'):String(i+1).padStart(2,'0');
 const targets=[['right','Right cluster','오른쪽 군집'],['left','Left cluster','왼쪽 군집']];
 const destinations=[['right','Gallery B','전시실 B'],['left','Gallery A','전시실 A']];
-const field=(label,input)=>'<label class="field"><span>'+label+'</span>'+input+'</label>';
-const range=(key,en,kr,min,max,step)=>field(t(en,kr)+'<output data-value="'+key+'"></output>',
- '<input type="range" data-key="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'">');
-const select=(key,en,kr,choices)=>field(t(en,kr),'<select data-key="'+key+'">'+
- choices.map(([value,left,right])=>'<option value="'+value+'">'+t(left,right)+'</option>').join('')+'</select>');
+function field(label,control,hint) {
+  const name=hint?' id="'+hint.id+'-label"':'';
+  const attrs=hint?' aria-labelledby="'+hint.id+'-label" aria-describedby="'+hint.id+'"':'';
+  const description=hint?'<small id="'+hint.id+'" class="field-help">'+hint.text+'</small>':'';
+  return '<label class="field"><span'+name+'>'+label+'</span>'+control(attrs)+description+'</label>';
+}
+const range=(key,en,kr,min,max,step,hint)=>field(t(en,kr)+'<output data-value="'+key+'"></output>',attrs=>
+ '<input type="range" data-key="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'"'+attrs+'>',hint);
+const select=(key,en,kr,choices,hint)=>field(t(en,kr),attrs=>'<select data-key="'+key+'"'+attrs+'>'+
+ choices.map(([value,left,right])=>'<option value="'+value+'">'+t(left,right)+'</option>').join('')+'</select>',hint);
 const time=(en='Time r',kr='시각 r',min=0,max=finish)=>range('time',en,kr,min,max,.005);
-const weight=()=>range('weight','Guidance strength ω','유도 강도 ω',0,4,.1);
+const weight=hint=>range('weight','Guidance strength ω','유도 강도 ω',0,4,.1,hint);
 const target=()=>select('target','Target cluster','목표 군집',targets);
-const budget=()=>select('budget','Total field evaluations (NFE)','총 속도장 평가 횟수 (NFE)',budgets.map(n=>[n,n,n]));
+const budgetSteps=n=>t('Euler and DPM-Solver-1 take '+n+' steps. Heun takes '+n/2+'.',
+ 'Euler와 DPM-Solver-1은 '+n+'스텝, Heun은 '+n/2+'스텝입니다.');
+const budget=hint=>select('budget','Total field evaluations (NFE)','총 속도장 평가 횟수 (NFE)',budgets.map(n=>[n,n,n]),hint);
 const xy=(en,kr,bound=2.8)=>range('x',en+' x',kr+' x',-bound,bound,.001)+range('y',en+' y',kr+' y',-bound,bound,.001);
 const count=()=>'<fieldset class="condition-control"><legend>'+t('Number of conditions','조건 개수')+'</legend><div class="number-buttons">'+
  [0,1,2,3].map(n=>'<button type="button" data-count="'+n+'" aria-pressed="false">'+n+'</button>').join('')+'</div></fieldset>';
 function primaryControls(i) {
   switch(i) {
     case 0: return time()+target()+weight();
-    case 1: return target()+weight();
-    case 2: return weight()+range('onsetStep','Delayed run: onset r','오른쪽 유도 시작 시각 r',0,timingSteps,1);
+    case 1: return target()+weight({id:'score-strength-help',
+      text:t('0 uses the base score. At 1 the score equals the target class score.',
+        '0에서는 기본 score, 1에서는 목표 군집의 score와 같아집니다.')});
+    case 2: return weight()+range('onsetStep','Delayed onset r','유도 시작 시각 r',0,timingSteps,1,{id:'timing-onset-help',
+      text:t('The right run uses the base field up to this time.',
+        '오른쪽 실험은 이 시각까지 기본 속도장을 따릅니다.')})+
+      select('densityView','Density view','밀도 보기',[['map','Density map','밀도 지도'],['surface','3D surface','3D 표면']]);
     case 3: return count();
     case 4: return time('Point on path r','경로의 관측 시각 r',0,.84)+weight();
     case 5: return range('h','Step length h','한 스텝 간격 h',.03,.36,.01)+time('Step start r','한 스텝 시작 시각 r',0,.84);
-    case 6: return weight()+budget();
+    case 6: return weight()+budget({id:'budget-steps-help',text:budgetSteps(state[i].budget)});
     case 7: return select('target','Preferred gallery','선호 전시실',destinations)+
       '<label class="check-field"><input type="checkbox" data-key="waypoint"> '+t('Add desk preference','안내 지점 선호 추가')+'</label>';
   }
@@ -58,7 +71,9 @@ function advancedControls(i) {
 const conditionSettings=()=>'<div class="condition-settings">'+
  '<div data-min-count="1">'+range('weight','01 · Right cluster weight','01 · 오른쪽 군집 강도',0,4,.1)+'</div>'+
  '<div data-min-count="2">'+range('waypointWeight','02 · Waypoint weight','02 · 경유 조건 강도',0,2,.05)+
- range('radius','Waypoint radius ρ','경유 영역 반경 ρ',.45,1.5,.01)+'</div>'+
+ range('radius','Waypoint radius ρ','경유 영역 반경 ρ',.45,1.5,.01,{id:'waypoint-radius-help',
+   text:t('At the same weight, a smaller radius strengthens the pull.',
+     '강도가 같을 때 반경이 작을수록 경유점 쪽으로 더 강하게 끌립니다.')})+'</div>'+
  '<div data-min-count="3">'+range('leftWeight','03 · Left cluster weight','03 · 왼쪽 군집 강도',0,4,.1)+'</div></div>';
 const secondFig={
   1:['Score vector addition','같은 관측점에서의 score 벡터 합성'],
@@ -118,6 +133,11 @@ function section(chapter,i) {
   const paired=Boolean(secondFig[i]);
   const primary=primaryControls(i);
   const play=playable.has(i)?'<button type="button" data-play aria-pressed="false">'+t('Play','재생')+'</button>':'';
+  const schedule=i===2?'<figure class="timing-schedule"><figcaption>'+
+    t('When guidance acts in the two runs','두 실험에서 유도가 적용되는 구간')+
+    '</figcaption><svg class="experiment-plot" id="plot-2-2" viewBox="0 0 520 115" role="img" aria-label="'+
+    t('Shared generation time showing when each run switches to guidance','공통 생성 시각에서 두 실험의 유도 적용 구간')+
+    '"></svg></figure>':'';
   const profile=i===4?'<figure class="error-profile"><figcaption>'+t('Local error at each start time','출발 시각별 Euler 한 스텝 오차')+
     '</figcaption><svg class="experiment-plot" id="plot-4-2" viewBox="0 0 700 170" role="img" aria-label="'+
     t('Euler local error along the path','경로를 따라 본 Euler의 한 스텝 오차')+'"></svg></figure>':'';
@@ -133,7 +153,7 @@ function section(chapter,i) {
    '<div class="experiment-controls"><div class="toolbar">'+play+primary+'</div>'+
    (i===3?conditionSettings():i===5?stepViews():'')+
    '<p class="control-hint">'+typeset(t(...chapter.controls))+'</p></div>'+
-   '<div class="figure-grid'+(paired?' pair':'')+'">'+figures+'</div>'+profile+
+   schedule+'<div class="figure-grid'+(paired?' pair':'')+'">'+figures+'</div>'+profile+
    '<div class="result" id="result-'+i+'"></div>'+synthesis+'</div>'+
    '<div class="figure-guide"><div><h3>'+t('What you can compare','그림에서 비교할 수 있는 것')+'</h3><p>'+typeset(t(...chapter.guide))+'</p>'+next+'</div>'+
    '<div><h3>'+t('Interpretation','결과 해석')+'</h3><p>'+typeset(t(...chapter.evidence))+'</p></div></div>'+
@@ -216,14 +236,16 @@ function update(i) {
   const current=state[i], section=sections[i];
   for(const input of section.querySelectorAll('[data-key]')){
     if(i===5&&input.dataset.key==='h')input.max=stepLimit(current.time);
+    if(i===2&&input.dataset.key==='onsetStep')input.setAttribute('aria-valuetext','r = '+timingOnset(current.onsetStep).toFixed(3));
     if(input.type==='checkbox')input.checked=current[input.dataset.key];
     else input.value=current[input.dataset.key];
   }
   for(const label of section.querySelectorAll('[data-value]')){
     const key=label.dataset.value;
-    label.value=key==='onsetStep'?(finish*current.onsetStep/timingSteps).toFixed(3):
+    label.value=key==='onsetStep'?timingOnset(current.onsetStep).toFixed(3):
       current[key].toFixed(key==='time'?3:2);
   }
+  if(i===6)section.querySelector('#budget-steps-help').textContent=budgetSteps(current.budget);
   for(const button of section.querySelectorAll('[data-step-view]')){
     button.setAttribute('aria-pressed',String(Number(button.dataset.stepView)===current.stepView));
   }
@@ -240,7 +262,8 @@ sections.forEach((section,i)=>{
     const input=event.target, key=input.dataset.key;
     if(!key)return;
     stop(i);
-    state[i][key]=input.type==='checkbox'?input.checked:['target','method'].includes(key)?input.value:Number(input.value);
+    state[i][key]=input.type==='checkbox'?input.checked:
+      ['target','method','densityView'].includes(key)?input.value:Number(input.value);
     if(i===5&&key==='time')state[i].h=Math.min(state[i].h,stepLimit(state[i].time));
     update(i);
     requestPlot(i);
