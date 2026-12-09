@@ -168,7 +168,7 @@ const initial=()=>slider('ix','Initial x','출발 x',-3,3,.05)+slider('iy','Init
 const observation=()=>slider('px','Probe x','관측 x',-3,3,.05)+slider('py','Probe y','관측 y',-3,3,.05);
 const modelControls=()=>slider('gap','Mean separation','군집 간격',.7,2.4,.1)+slider('spread','Cluster width','군집의 폭',.24,.85,.01);
 const controls=[
- [time()+slider('selected','Particle #','선택 입자 #',0,191,1),cameraControls()+pathControls()+condition()+weight()+modelControls()+sample()],
+ [time()+slider('selected','Particle #','선택 입자 #',0,191,1),condition()+weight()+modelControls()+sample()],
  [condition()+weight(),time()+observation()],
  [weight()+condition(),time()+slider('onset','Guidance onset','유도 시작 시각',0,.95,.025)+sample()],
  [extra(),condition()+weight()+extraWeight()+observation()+time()],
@@ -179,7 +179,7 @@ const controls=[
 ];
 
 const legend=items=>'<div class="legend">'+items.map(([name,color])=>'<span><i style="background:'+color+'"></i>'+name+'</span>').join('')+'</div>';
-const diagram=(i)=>figTitles[i].map(([e,k],j)=>'<figure><figcaption class="graph-note">'+T(e,k)+'</figcaption>'+(i===0?'<svg id="p'+i+j+'" class="space-svg" viewBox="0 0 460 390" role="img" aria-label="'+T(e,k)+'"></svg>':(i===1&&j===0||i===2&&j===0)?'<svg id="p'+i+j+'" class="surface-svg" viewBox="0 0 900 360" role="img" aria-label="'+T(e,k)+'"></svg>':'<canvas id="p'+i+j+'" width="400" height="300" '+(j===1&&i<2||i===3&&j===0?'data-point="probe"':i===4&&j===0?'data-point="start"':i===6&&j===0?'data-point="budget"':'')+' role="img" aria-label="'+T(e,k)+'"></canvas>')+'</figure>').join('');
+const diagram=(i)=>figTitles[i].map(([e,k],j)=>'<figure><figcaption class="graph-note">'+T(e,k)+'</figcaption>'+(i===0?'<svg id="p'+i+j+'" class="space-svg" viewBox="0 0 460 390" role="img" aria-label="'+T(e,k)+'"></svg>':(i===1&&j===0||i===2&&j===0)?'<svg id="p'+i+j+'" class="surface-svg" viewBox="0 0 900 360" role="img" aria-label="'+T(e,k)+'"></svg>':i===4&&j===0||i===5&&j===0?'<svg id="p'+i+j+'" class="space-svg" viewBox="0 0 460 390" role="img" aria-label="'+T(e,k)+'"></svg>':'<canvas id="p'+i+j+'" width="400" height="300" '+(j===1&&i<2||i===3&&j===0?'data-point="probe"':i===4&&j===0?'data-point="start"':i===6&&j===0?'data-point="budget"':'')+' role="img" aria-label="'+T(e,k)+'"></canvas>')+'</figure>').join('');
 function equation(value){
  return '<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML">'+value+'</math></div>';
 }
@@ -199,7 +199,7 @@ function experimentMarkup([en,kr],i){
  const subtext=T(...summaries[i]);
  const derivation=derivationSteps[i].map((step,j)=>'<div class="derivation-step"><span class="derivation-step-number">'+String(j+1).padStart(2,'0')+'</span><p>'+T(...step)+'</p></div>').join('');
  const math='<div class="equations">'+equation(formulas[i])+(extraFormulas[i]?equation(extraFormulas[i]):'')+'</div>';
- const visuals='<div class="figure-visuals"><div class="demo-bar guided-controls">'+button+quick+'</div><div class="paired experiment-pair">'+diagram(i)+'</div>'+
+ const visuals='<div class="figure-visuals"><div class="demo-bar guided-controls">'+button+quick+'</div>'+ (i===0?'<details class="extra camera-details"><summary>'+T('3D camera · trajectory display','3D 카메라 · 궤적 표시')+'</summary><div class="controls guided-controls">'+cameraControls()+select('backgroundCount','Background paths','배경 궤적 개수',[[12,'12','12'],[24,'24','24'],[48,'48','48'],[96,'96','96']])+'</div></details>':'')+'<div class="paired experiment-pair">'+diagram(i)+'</div>'+
  (i===0?'<figure class="slice-projection"><figcaption class="graph-note">'+T('Same-time x projection: empirical marginals','같은 시각의 x축 투영: 경험 주변분포')+'</figcaption><canvas id="projection0" width="800" height="220"></canvas><p class="caption">'+T('Blue: unconditional · Red: guided · Dashed: exact unconditional marginal. Each point in the two plots has the same initial identity.','파랑: 무조건부 · 빨강: Guided · 점선: 무조건부의 해석적 주변분포. 양쪽의 점은 동일한 출발 입자에 대응한다.')+'</p></figure>':'')+
  '<div id="legend'+i+'"></div><div class="readout" id="read'+i+'"></div></div>';
  const explanation='<div class="figure-notes"><h3>'+T('What is this experiment testing?','이 실험에서 확인할 질문')+'</h3><p class="key-point">'+T(...heading)+'</p>'+
@@ -490,19 +490,38 @@ function renderMulti(state){
    agreement+' · '+T('Mean displacement ','표본별 평균 이동 차이 ')+f(averageShift));
 }
 
+function escapeSvgText(value){return String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');}
+function scientificSpacePaths(items,r,{yaw=35,tilt=25,bound=3.2}={}){
+ const G=globalThis.LightGeometry3D,H=bound*2*1.1;
+ const project=G.camera({bound,height:H,width:460,pixels:390,yaw,tilt});
+ const corners=[[-bound,-bound],[bound,-bound],[bound,bound],[-bound,bound]];
+ const svgPath=(nodes,color,width=1,dash='')=>'<path d="'+nodes.map((node,i)=>{const pt=project(node);return(i?'L':'M')+pt[0].toFixed(1)+','+pt[1].toFixed(1)}).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>';
+ let svg='';
+ for(const z of [0,H])svg+=svgPath([...corners,corners[0]].map(([x,y])=>[x,y,z]),'#dbe4e9',.8);
+ for(const [x,y] of corners)svg+=svgPath([[x,y,0],[x,y,H]],'#dbe4e9',.8);
+ svg+=svgPath([...corners,corners[0]].map(([x,y])=>[x,y,H*r/end]),'#4f9188',1.15,'4 4');
+ const label=(v,p)=>{const q=project(p);return '<text x="'+q[0].toFixed(1)+'" y="'+q[1].toFixed(1)+'" fill="#667f8e" font-size="10">'+escapeSvgText(v)+'</text>';};
+ svg+=label('x',[bound,-bound,0])+label('y',[-bound,bound,0])+label('t',[-bound,-bound,H]);
+ for(const [z,tick] of [[0,'0'],[H*.5,'0.5'],[H,'1']])svg+=label(tick,[-bound,-bound,z]);
+ for(const {path,color,label:tag} of items){
+   const projectTime=q=>[q.x[0],q.x[1],H*q.r/end];
+   const before=path.filter(q=>q.r<=r);
+   const now=atTime(path,r);
+   const active=[...before.filter((q,i)=>i%Math.max(1,Math.floor(path.length/115))===0),now];
+   const after=path.filter((q,i)=>q.r>r&&i%Math.max(1,Math.floor(path.length/80))===0);
+   svg+=svgPath([now,...after,path.at(-1)].map(projectTime),color+'45',1,'3 4');
+   svg+=svgPath(active.map(projectTime),color,2.1);
+   const [cx,cy]=project(projectTime(now));svg+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="4.3" fill="'+color+'" stroke="#fff" stroke-width="1.2"/>';
+ }
+ svg+='<text x="15" y="372" fill="#26734e" font-size="11">t = '+r.toFixed(3)+'</text>';
+ return svg;
+}
 function renderTrajectories(state){
  const opts=config(state), init=start(state);
  const comparisons=[baseline(state),config(state,{weight:1,single:true}),opts];
  const paths=cached('space-paths',comparisons.map(key).join('')+init,()=>comparisons.map(o=>trajectory(init,o,'heun',512)));
  const sample=atTime(paths[2],state.r), dyn=acceleration(sample.x,state.r,opts);
- const space=plot('40'),project=q=>iso(q.x,q.r*139);
- axes(space,iso);
- line(space,[iso([-3,-3]),iso([-3,-3],142)],'#94aaba');text(space,'t',...iso([-3,-3],151));
- const slice=[[-2.8,-2.8],[2.8,-2.8],[2.8,2.8],[-2.8,2.8],[-2.8,-2.8]];
- space.setLineDash([4,4]);
- line(space,slice.map(x=>project({x,r:state.r})),'#9fb6be');
- space.setLineDash([]);
- for(let i=0;i<paths.length;i++)trail(space,paths[i],project,colors[i],state.r);
+ $('#p40').innerHTML=scientificSpacePaths(paths.map((path,i)=>({path,color:colors[i]})),state.r);
  const jac=plot('41');
  heat(jac,x=>acceleration(x,state.r,opts).jacobian,18);axes(jac);
  const origin=flat(sample.x),speed=norm(dyn.v);
@@ -520,9 +539,7 @@ function renderSolvers(state){
  const opts=config(state),init=start(state);
  const ref=cached('reference',key(opts)+init,()=>trajectory(init,opts));
  const comparisons=cached('comparison',key(opts)+init+state.budget,()=>methods.map(m=>trajectory(init,opts,m,state.budget)));
- const canvas=plot('50');axes(canvas);
- comparisons.forEach((history,i)=>trail(canvas,history,q=>flat(q.x),colors[i],state.r));
- trail(canvas,ref,q=>flat(q.x),'#233948',state.r);
+ $('#p50').innerHTML=scientificSpacePaths([...comparisons.map((path,i)=>({path,color:colors[i]})),{path:ref,color:'#233948'}],state.r);
  const ends=comparisons.map(endpoint), target=endpoint(ref);
  endpointInset(plot('51'),target,ends);
  read(5,'NFE '+state.budget+' · '+T('Final endpoint error ','최종 끝점 오차 ')+names.map((n,i)=>n+' '+f(norm(sub(ends[i],target)),5)).join('  /  '));
