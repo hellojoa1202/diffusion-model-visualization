@@ -61,6 +61,35 @@ function heat(ctx,fn,max=1){
     ctx.fillRect(i*10,j*10,10,10);
   }
 }
+function densitySurface(ctx,fn,{range=2.75,height=95,peak=1,levelLines=true}={}){
+ const n=28;
+ const at=k=>range*(2*k/n-1);
+ const project=(x,y,z)=>iso([x,y],z);
+ const columns=Array.from({length:n+1},(_,i)=>Array.from({length:n+1},(_,j)=>{
+   const x=at(i),y=at(j),raw=Math.max(0,fn([x,y]));
+   const value=Math.min(1,raw/Math.max(1e-10,peak));
+   return {x,y,value,pos:project(x,y,height*value)};
+ }));
+ const grid=[[-range,-range],[range,-range],[range,range],[-range,range]];
+ line(ctx,[...grid,grid[0]].map(([x,y])=>project(x,y,0)),'#bacbd4',1);
+ const faces=[];
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++)faces.push({i,j,depth:i+j});
+ faces.sort((a,b)=>a.depth-b.depth);
+ for(const {i,j} of faces){
+  const corners=[columns[i][j],columns[i+1][j],columns[i+1][j+1],columns[i][j+1]];
+  const mid=corners.reduce((x,p)=>x+p.value,0)/4;
+  ctx.beginPath();corners.forEach((p,k)=>k?ctx.lineTo(...p.pos):ctx.moveTo(...p.pos));ctx.closePath();
+  ctx.fillStyle='rgb('+Math.round(227-108*mid)+' '+Math.round(241-82*mid)+' '+Math.round(248-63*mid)+')';
+  ctx.fill();ctx.strokeStyle='#91aec0';ctx.lineWidth=.36;ctx.stroke();
+ }
+ for(const [x,y] of grid){line(ctx,[project(x,y,0),project(x,y,height)],'#dce5ea',.9);}
+ if(levelLines){
+   ctx.setLineDash([3,4]);
+   line(ctx,[...grid,grid[0]].map(([x,y])=>project(x,y,height*.5)),'#96a9b4',1);
+   ctx.setLineDash([]);
+ }
+ text(ctx,'x',339,252);text(ctx,'y',95,258);text(ctx,'p',35,35);
+}
 function contours(ctx,fn,levels,color='#80a9bf'){
  const n=38,min=-3,max=3,step=(max-min)/n;
  const grid=Array.from({length:n+1},(_,i)=>Array.from({length:n+1},(_,j)=>{
@@ -354,14 +383,9 @@ function renderGeometry(state){
  const m=statistics(pos,r,state), g=scale(m.guide,state.weight), sum=add(m.score,g);
  const classifier=plot('10');
  const probability=x=>Math.exp(statistics(x,r,state).logClass);
- heat(classifier,probability,1);
- axes(classifier);
- contours(classifier,probability,[.1,.3,.7,.9],'#6f91a9');
- classifier.setLineDash([4,4]);
- contours(classifier,probability,[.5],'#264964');
- classifier.setLineDash([]);
- dot(classifier,flat(pos),'#24313d',4);
- text(classifier,'p(c | x,t) = '+f(Math.exp(m.logClass),2),16,22);
+ densitySurface(classifier,probability,{peak:1,height:108});
+ text(classifier,'p(c | x,t) = '+f(Math.exp(m.logClass),2),16,20);
+ text(classifier,T('3D probability landscape','3D 확률 지형'),16,36);
  const ctx=plot('11');axes(ctx);
  const anchor=flat(pos), maxIncrement=scale(m.guide,6), gain=vectorGain(m.score,maxIncrement,add(m.score,maxIncrement));
  const corner=arrow(ctx,anchor,m.score,colors[0],gain);
@@ -402,9 +426,8 @@ function renderDensity(state){
  const points=cloudAt(guided,r);
  const density=tiltedDensity(state), left=plot('20');
  const peak=Math.max(.35,...statistics([0,0],r,state).means.map(density.density));
- heat(left,density.density,peak);
- axes(left);
- contours(left,density.density,[.08,.23,.43,.65].map(level=>peak*level),'#4f7f9a');
+ densitySurface(left,density.density,{peak,height:103});
+ text(left,T('normalized density','정규화 밀도'),12,20);
  const right=plot('21');
  cloud(right,points,state);
  const classifier=x=>Math.exp(statistics(x,r,state).logClass);
