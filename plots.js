@@ -467,7 +467,7 @@ function renderCrowd(s,t){
 
   const timeline=Array.from({length:41},(_,i)=>i*finish/40);
   const summaryAt=(times)=>{
-    const conditionEffect=[],solverError=[],classRate=[],combinedRate=[];
+    const conditionEffect=[],solverError=[],classRate=[],combinedRate=[],classSpread=[],combinedSpread=[];
     for(const tr of times){
       const classParticles=classRef.map(p=>at(p,tr));
       const both=combinedRef.map(p=>at(p,tr));
@@ -477,8 +477,10 @@ function renderCrowd(s,t){
       solverError.push(rms(approximate,both));
       const fraction=points=>points.filter(x=>statistics(x,tr,s).logClass>-Math.log(2)).length/points.length;
       classRate.push(fraction(classParticles));combinedRate.push(fraction(both));
+      const spread=points=>{const m=scale(points.reduce(add,[0,0]),1/points.length);return Math.sqrt(points.reduce((v,p)=>v+norm(sub(p,m))**2,0)/points.length);};
+      classSpread.push(spread(classParticles));combinedSpread.push(spread(both));
     }
-    return {conditionEffect,solverError,classRate,combinedRate};
+    return {conditionEffect,solverError,classRate,combinedRate,classSpread,combinedSpread};
   };
   const history=summaryAt(timeline);
   const plotTimeSeries=(node,values,colors,title,yMax,unit)=>{
@@ -508,8 +510,8 @@ function renderCrowd(s,t){
   const maxDistance=Math.max(.04,...history.conditionEffect,...history.solverError)*1.10;
   plotTimeSeries(2,[history.conditionEffect,history.solverError],[palette.waypoint,palette.guide],
     t('RMS distance · condition effect vs solver error','RMS 거리 · 조건 효과와 Solver 오차'),maxDistance,'distance');
-  plotTimeSeries(3,[history.classRate,history.combinedRate],[palette.base,palette.waypoint],
-    t('Target-class fraction · same-time sample clouds','표적 군집 비율 · 동일 시각의 표본 집합'),1,'%');
+  plotTimeSeries(3,[history.classSpread,history.combinedSpread],[palette.base,palette.waypoint],
+    t('Ensemble spread · class only vs combined','표본 산포 · 군집 조건만 vs 결합 조건'),Math.max(.2,...history.classSpread,...history.combinedSpread)*1.08,'distance');
   const rms=(a,b)=>Math.sqrt(a.reduce((sum,p,i)=>sum+norm(sub(p,b[i]))**2,0)/a.length);
   const frac=points=>points.filter(x=>statistics(x,r,s).logClass>-Math.log(2)).length/points.length;
   results(7,[
