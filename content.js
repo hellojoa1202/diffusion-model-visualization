@@ -1,11 +1,11 @@
 export const labels=[
- ['Unconditional Density and Velocity','무조건부 밀도와 속도장'],
- ['Geometry of Guidance','유도 벡터와 속도장'],
- ['Tilted Density and Transported Samples','조건으로 가중한 밀도와 생성 표본'],
- ['Multi-Condition Guidance','다중 조건 유도'],
- ['Geometry of Guided Trajectories','생성 궤적의 속도와 굽음'],
- ['Numerical Solver Comparison','수치 적분기 비교'],
- ['Guidance–Solver Interaction','유도 강도와 수치 오차'],
+ ['From Noise to Guided Trajectories','조건에 따라 달라지는 생성 경로'],
+ ['Classifier Guidance and Score Geometry','분류기 유도와 Score의 기하학'],
+ ['Guidance Strength and Probability Transport','유도 강도와 확률 분포의 수송'],
+ ['Multiple Conditions and Gradient Conflict','다중 조건과 Gradient 충돌'],
+ ['Guided Trajectory Geometry','Guidance가 만드는 궤적의 기하'],
+ ['Why Numerical Solvers Differ','수치 적분기의 계산 원리'],
+ ['Guidance–Solver Interaction','유도 강도와 수치 오차의 상호작용'],
  ['Extension · Guided Crowd Flow','확장 · 목적지 선호와 군중 이동']
 ];
 export const formulas=[
