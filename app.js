@@ -1,7 +1,7 @@
 import './vendor/katex-0.19.1/katex.min.js';
-import { lectureNotes } from './lecture-notes.js?v=katex-equations-20261209';
-import { chapters, title } from './content.js?v=katex-equations-20261209';
-import { render, budgets, finish, names, timeFloor, bendPoint } from './plots.js?v=katex-equations-20261209';
+import { lectureNotes } from './lecture-notes.js?v=research-layout-20261209';
+import { chapters, researchQuestions, title } from './content.js?v=research-layout-20261209';
+import { render, budgets, finish, names, timeFloor, bendPoint } from './plots.js?v=research-layout-20261209';
 
 const ko=document.documentElement.lang==='ko';
 const t=(en,kr)=>ko?kr:en;
@@ -124,16 +124,24 @@ function section(chapter,i) {
   const synthesis=i===7?'<div class="extension-analysis"><figure><figcaption>'+t('Condition effect versus numerical error across generation time','생성 시각별 조건 추가 효과와 수치 오차')+'</figcaption><svg id="plot-7-2" class="experiment-plot" viewBox="0 0 800 270" role="img"></svg></figure><figure><figcaption>'+t('Visitor spread with and without the desk preference','안내 지점 경유에 따른 관람객 산포')+'</figcaption><svg id="plot-7-3" class="experiment-plot" viewBox="0 0 800 270" role="img"></svg></figure></div>':'';
   const next=i===4?'<button class="continue-study" type="button" data-compare-step>'+
     t('Compare this step in §6 →','이 지점의 한 스텝을 6번에서 비교 →')+'</button>':'';
-  return '<section class="experiment" id="s'+i+'"><div class="section-heading"><span class="chapter-number">'+digit(i)+
-   '</span><div><h2>'+t(...chapter.name)+'</h2><p class="chapter-purpose">'+typeset(t(...chapter.purpose))+'</p></div></div>'+
-   '<div class="toolbar">'+play+primary+'</div>'+(i===3?conditionSettings():i===5?stepViews():'')+
-   (i===7?'<div class="extension-sequence"><span><b>01</b> '+t('Choose a gallery and the desk preference','전시실 선택과 안내 지점 경유')+'</span><span><b>02</b> '+t('Follow the same visitors from the lobby','같은 관람객의 이동 경로 비교')+'</span><span><b>03</b> '+t('Separate condition effects from solver errors','경유 효과와 수치 오차 구분')+'</span></div>':'')+'<div class="experiment-layout"><div class="visual"><div class="figure-grid'+(paired?' pair':'')+'">'+
-   (i===7?figure(i,1,t(...secondFig[i]))+figure(i,0,t(...leftFig[i])):figure(i,0,t(...(leftFig[i]??chapter.plot)))+
-     (paired?figure(i,1,t(...secondFig[i])):''))+'</div>'+profile+
-   '<div class="result" id="result-'+i+'"></div><div class="figure-guide"><p>'+typeset(t(...chapter.guide))+'</p>'+next+'</div>'+synthesis+
+  const sequence=i===7?'<div class="extension-sequence"><span>'+t('Choose a destination','전시실 선택')+'</span>'+
+    '<span>'+t('Follow the visitors','관람객 경로 비교')+'</span><span>'+t('Compare condition and solver effects','조건 효과와 수치 오차 비교')+'</span></div>':'';
+  const figures=i===7?figure(i,1,t(...secondFig[i]))+figure(i,0,t(...leftFig[i])):figure(i,0,t(...(leftFig[i]??chapter.plot)))+
+    (paired?figure(i,1,t(...secondFig[i])):'');
+  return '<section class="experiment" id="s'+i+'" aria-labelledby="heading-'+i+'">'+
+   '<div class="section-heading"><span class="chapter-number">'+digit(i)+'</span>'+
+   '<h2 id="heading-'+i+'">'+t(...chapter.name)+'</h2><p class="chapter-purpose">'+typeset(t(...chapter.purpose))+'</p></div>'+
+   '<div class="experiment-layout"><div class="visual"><div class="experiment-panel">'+
+   '<div class="experiment-controls"><div class="toolbar">'+play+primary+'</div>'+
+   (i===3?conditionSettings():i===5?stepViews():'')+'</div>'+sequence+
+   '<div class="figure-grid'+(paired?' pair':'')+'">'+figures+'</div>'+profile+
+   '<div class="result" id="result-'+i+'"></div>'+synthesis+'</div>'+
+   '<div class="figure-guide"><div><h3>'+t('Try in the demo','이렇게 조작해 보기')+'</h3><p>'+typeset(t(...chapter.guide))+'</p>'+next+'</div>'+
+   '<div><h3>'+t('What the result tells us','그림에서 읽을 수 있는 것')+'</h3><p>'+typeset(t(...chapter.evidence))+'</p></div></div>'+
    settings(i)+'</div>'+
-   '<div class="explanation"><h3>'+t('Reading the figure','그림을 읽는 기준')+'</h3><div class="formula" dir="ltr">'+
+   '<div class="explanation"><h3>'+t('Reading the figure','수식과 그림의 관계')+'</h3><div class="formula" dir="ltr">'+
    renderMath(chapter.formula,true)+'</div><p>'+typeset(t(...chapter.note))+'</p><div class="plot-key" id="key-'+i+'"></div></div></div></section>';
+
 }
 $('#title').textContent=t(...title);
 document.title=t(...title);
@@ -141,12 +149,16 @@ $(ko?'#language-ko':'#language-en').setAttribute('aria-current','page');
 $('#contents').innerHTML=short.map((label,i)=>'<a href="#s'+i+'"><span>'+digit(i)+'</span>'+
  t(...label.split('|'))+'</a>').join('');
 $('#main').innerHTML='<div class="opening"><h1>'+t(...title)+'</h1><p class="intro">'+
- t('Follow one analytic diffusion model from a class preference to curved paths and numerical error. Each experiment uses the same two-cluster Gaussian mixture and an explicit probability-flow ODE.',
- '하나의 해석적 확산 모형에서 목표 조건이 이동 방향을 바꾸고, 그 변화가 분포와 수치 적분 오차로 이어지는 과정을 비교한다. 모든 실험은 두 군집의 가우시안 혼합분포와 확률 흐름 ODE를 사용한다.')+
- '</p><ol class="study-flow"><li><a href="#s0">'+t('01–02 · From one path to the guidance direction','01–02 · 경로 차이에서 유도 방향으로')+
- '</a></li><li><a href="#s2">'+t('03–04 · Change timing and combine conditions','03–04 · 유도 시점과 조건 조합')+
- '</a></li><li><a href="#s4">'+t('05–07 · From curved paths to solver error','05–07 · 경로의 휘어짐에서 적분 오차로')+
- '</a></li></ol></div>'+chapters.map(section).join('')+
+ t('Guidance changes the direction of a diffusion model’s paths. Follow that change from the class probability at a single point to the final sample distribution and the accuracy of the solver.',
+ '확산 모델에 목표 조건을 주면 입자는 어느 쪽으로 이동할까? 한 점에서의 조건 확률부터 전체 표본의 분포, 그리고 그 경로를 계산하는 적분기의 오차까지 이어서 살펴본다.')+
+ '</p><div class="research-overview" aria-labelledby="research-heading"><h2 id="research-heading">'+
+ t('Three questions to investigate','이 프로젝트에서 확인할 세 가지 질문')+'</h2><ol class="research-questions">'+
+ researchQuestions.map(item=>'<li><a href="#s'+item.start+'"><span class="question-range">'+t(...item.range)+
+ '<span aria-hidden="true">↗</span></span><h3>'+t(...item.title)+'</h3><p>'+t(...item.body)+'</p></a></li>').join('')+
+ '</ol></div><div class="model-setup"><h2>'+t('Common experimental setup','실험의 공통 기준')+'</h2><p>'+
+ t('Use a two-component Gaussian mixture and a deterministic probability-flow ODE. Compare conditions from matched starting points. For solver comparisons, hold the field fixed and use a finely integrated Heun trajectory as the reference.',
+ '두 성분의 가우시안 혼합분포와 결정론적 확률 흐름 ODE를 사용한다. 조건의 효과는 같은 초기 표본으로 비교한다. 적분기 오차를 잴 때는 이동장을 고정하고 더 촘촘한 Heun 적분을 기준으로 삼는다.')+
+ '</p></div></div>'+chapters.map(section).join('')+
  '<footer><details class="demo-settings"><summary>'+t('References and implementation','출처와 구현 방법')+
  '</summary><ul><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li>'+
  '<li>Song et al. (2021), <a href="https://arxiv.org/abs/2011.13456">Score-Based Generative Modeling through Stochastic Differential Equations</a></li>'+
