@@ -281,23 +281,67 @@ function spaceTrails(ctx,paths,r,options={}){
  const project=q=>iso(q.x,130*q.r);
  drawTimeCube(ctx,project);drawTimeSlice(ctx,project,r);
  paths.forEach((path,i)=>{
-   const start=path[0],now=atTime(path,r);
+   const now=atTime(path,r);
    const sequence=path.filter((q,j)=>q.r<=r&&j%Math.max(1,Math.floor(path.length/80))===0).map(project);
    sequence.push(project(now));
-   line(ctx,sequence,options.color??colors[i%colors.length],i===0?2:1);
-   dot(ctx,project(now),options.color??colors[i%colors.length],i===0?4:2);
+   const ink=options.color??colors[i%colors.length];
+   line(ctx,sequence,ink,i===0?1.9:.65);
+   dot(ctx,project(now),ink,i===0?4.2:2.4);
+   if(i===0){dot(ctx,project(path[0]),'#24313d',3.2);}
  });
  text(ctx,'t',38,10);text(ctx,'x',345,245);text(ctx,'y',85,258);
 }
+function drawMarginalProjection(state,plainPaths,guidedPaths){
+ const el=$('#projection0');
+ if(!el)return;
+ const ctx=el.getContext('2d');
+ ctx.clearRect(0,0,800,220);ctx.font='12px system-ui';
+ const range=3.5,width=720,offset=48,bottom=185,plotHeight=142,bins=44;
+ const X=x=>offset+(x+range)*width/(2*range);
+ const plain=cloudAt(plainPaths,state.r).map(q=>q[0]);
+ const guided=cloudAt(guidedPaths,state.r).map(q=>q[0]);
+ const histogram=values=>{
+  const binsArray=Array(bins).fill(0);
+  for(const x of values){const idx=Math.floor((x+range)/(2*range)*bins);if(idx>=0&&idx<bins)binsArray[idx]++;}
+  return binsArray.map(c=>c/(values.length*(2*range/bins)));
+ };
+ const bars=[histogram(plain),histogram(guided)];
+ const marginal=x=>{
+  const m=statistics([0,0],state.r,state).means;
+  const aa=Math.exp(-3*(1-state.r)),vv=1-aa*aa+(aa*state.spread)**2;
+  return m.reduce((sum,mu)=>sum+Math.exp(-(x-mu[0])**2/(2*vv))/Math.sqrt(2*Math.PI*vv),0)/m.length;
+ };
+ const maximum=Math.max(.15,...bars.flat(),...Array.from({length:150},(_,i)=>marginal(-range+2*range*i/149)));
+ const Y=y=>bottom-plotHeight*y/maximum;
+ line(ctx,[[offset,34],[offset,bottom],[offset+width,bottom]],'#acbcc7',1);
+ for(let x=-3;x<=3;x++)text(ctx,String(x),X(x)-4,205,'#688091');
+ for(let k=0;k<2;k++){
+  const points=[[X(-range),Y(bars[k][0])]];
+  for(let j=0;j<bins;j++){
+    const xx=-range+2*range*(j+1)/bins;
+    points.push([X(xx),Y(bars[k][j])]);
+    if(j<bins-1)points.push([X(xx),Y(bars[k][j+1])]);
+  }
+  line(ctx,points,k===0?'#3e7496':'#ac5156',2);
+ }
+ ctx.setLineDash([5,4]);
+ line(ctx,Array.from({length:180},(_,j)=>{const x=-range+2*range*j/179;return [X(x),Y(marginal(x))];}),'#283e4b',1.6);
+ ctx.setLineDash([]);
+ text(ctx,T('Unconditional','무조건부'),offset+3,20,'#3e7496');
+ text(ctx,T('Guided','유도 생성'),offset+155,20,'#ac5156');
+ text(ctx,T('Exact baseline density','정확한 기본 분포'),offset+267,20,'#283e4b');
+ text(ctx,'x',770,207,'#688091');
+}
 function renderParticleTimeSection(i,state){
  const opts=config(state),un=baseline(state);
- const samples=draws(i,state).slice(0,28);
+ const samples=draws(i,state).slice(0,90);
  const pathsU=cached('spaceU'+i,key(un),()=>samples.map(x=>trajectory(x,un,'heun',96)));
  const pathsG=cached('spaceG'+i,key(opts),()=>samples.map(x=>trajectory(x,opts,'heun',96)));
  for(const [j,paths,col] of [[0,pathsU,'#3e7496'],[1,pathsG,'#ac5156']]){
    const canvas=plot(''+i+j);
    spaceTrails(canvas,paths,state.r,{color:col});
  }
+ drawMarginalProjection(state,pathsU,pathsG);
  const target=paths=>cloudAt(paths,state.r).filter(x=>statistics(x,state.r,state).logClass>-Math.log(2)).length/paths.length;
  read(i,T('Unconditional target fraction','무조건부 표적 비율')+' '+f(target(pathsU)*100,1)+'% · '+T('Guided target fraction','Guidance 적용 표적 비율')+' '+f(target(pathsG)*100,1)+'% · ω '+f(state.weight,1));
 }
