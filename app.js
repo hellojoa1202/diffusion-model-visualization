@@ -2,7 +2,7 @@ import {statistics,field,integrate,acceleration,startCloud,norm,sub,add,scale} f
 const ko=document.documentElement.lang==='ko';
 const T=(en,kr)=>ko?kr:en;
 document.documentElement.lang=ko?'ko':'en';
-const title=T('Geometry and Numerical Dynamics of Guided Diffusion','유도 확산의 궤적과 수치 적분');
+const title=T('Geometry and Numerical Dynamics of Guided Diffusion','Guidance의 기하학과 수치적 동역학');
 document.title=title;
 document.querySelector('#title').textContent=title;
 document.querySelector(ko?'#language-ko':'#language-en').setAttribute('aria-current','page');
@@ -23,22 +23,22 @@ const labels=[
  ['Extension · Guided Crowd Flow','확장 · 목적지 선호와 군중 이동']
 ];
 const copy=[
- ['The height is mixture density at one time. Drag the probe on the right. The blue arrow is the score; the red arrow is the actual velocity toward data. Both are evaluated at the same position.',
-  '왼쪽 높이는 한 시각의 혼합 밀도다. 오른쪽 관측점을 옮기면 파란 score와 붉은 생성 속도가 같은 위치에서 어떻게 다른지 확인할 수 있다.'],
- ['The classifier is the exact posterior component probability. At a fixed probe, changing the class changes the added vector while the unconditional score stays fixed. The right panel builds the guided score tip to tail.',
-  '분류기는 현재 위치와 잡음 수준에서 군집에 속할 사후확률이다. 조건을 바꾸면 기본 score는 유지되고 더해지는 벡터가 달라진다. 오른쪽에서 벡터를 머리와 꼬리로 이어 더한다.'],
- ['Left is the normalized tilt at one time. Right is a fixed cloud transported from the shared noisy marginal by the guided ODE. A stronger tilt can concentrate the target region; the transported cloud has its own history. The classifier rate and spread are empirical readouts.',
-  '왼쪽은 한 시각의 가중 밀도, 오른쪽은 같은 초기 표본을 guided ODE로 이동시킨 결과다. 강한 유도에서는 두 결과가 달라질 수 있다. 표적 군집 비율과 표본 산포를 함께 읽는다.'],
- ['A component preference and a soft spatial preference act at the same position. The dot product diagnoses alignment, opposition or near orthogonality. The second term defines a synthetic condition; the combined field visualizes weighted scores.',
-  '군집 선호와 부드러운 영역 선호가 같은 위치에 작용한다. 벡터 내적으로 두 방향의 협력·충돌을 읽는다. 영역 선호는 별도로 정의한 조건이며 두 항을 가중 합성한다.'],
- ['All paths share the draggable initial point. The marked time is synchronized with the earlier sections. The acceleration perpendicular to the velocity bends the spatial path. The heatmap displays the spatial Jacobian norm at the current time.',
-  '세 경로의 출발점은 같다. 표시 시각은 앞의 패널과 연결된다. 속도에 수직인 가속도 성분이 공간 궤적의 방향을 바꾼다. 열지도는 현재 시각의 공간 Jacobian 노름을 보여준다.'],
- ['All three methods integrate the same guided field from the same start. The endpoint inset magnifies the differences. Euler and DPM-Solver-1 use one evaluation per step; Heun uses two. The reference is Heun with 1,024 evaluations.',
-  '같은 출발점과 같은 유도 속도장에서 세 방법을 비교한다. 삽입 그림에서 끝점 차이를 확대한다. Euler와 DPM-Solver-1은 스텝당 1회, Heun은 2회 평가한다. 기준은 1,024회 평가한 Heun이다.'],
- ['Each cell compares a solver with the refined Heun endpoint at the same guidance strength and uses the same 20 seeded starting points. Height encodes log mean squared endpoint error. The point in the table corresponds to the current selection.',
-  '각 칸은 같은 유도 강도의 Heun 기준점과 비교하며, 20개의 동일한 초기 표본을 사용한다. 높이는 끝점 평균제곱오차의 로그다. 표에는 현재 설정의 값이 표시된다.'],
- ['The dots are independent walkers in a stylized two-exit hall. The destination preference borrows the component guidance field and the soft waypoint borrows the second gradient. Thin lines compare approximate walker endpoints with the refined integration.',
-  '점들은 두 출구가 있는 홀을 움직이는 독립 보행자다. 목적지 선호는 군집 유도장, 경유지 선호는 영역 기울기에 대응한다. 얇은 선으로 근사 끝점과 기준 적분의 차이를 비교한다.']
+ ['Question: does high probability imply fast motion? The score is the gradient of log density, not the transport velocity. In the reverse VP clock the linear drift and score combine to give v = 3(x+s). At a density maximum the score vanishes, but velocity need not. Move the probe and change the noise level to test this distinction.',
+ '질문: 확률 밀도가 높으면 이동도 빠를까? Score는 로그 밀도의 기울기이지 이동 속도가 아니다. 역방향 VP 시간에서 선형 drift와 score가 결합해 v = 3(x+s)가 된다. 밀도 극대점에서 score는 0이지만 속도는 0이 아닐 수 있다. 관측점과 잡음 수준을 바꾸어 확인하자.'],
+ ['Question: how does a class label become a force? Bayes gives ∇log p(c|x,t)=s_c−s_u. The exact classifier guidance and classifier-free guidance therefore give the same vector at equal scale. The arrows show the base score, the weighted correction, and their sum. Switch the target without moving the probe.',
+ '질문: 클래스 조건은 어떻게 이동 방향을 바꿀까? Bayes 정리에 의해 ∇log p(c|x,t)=s_c−s_u이다. 따라서 정확한 CG와 CFG는 동일 강도에서 같은 벡터를 만든다. 기본 score, 가중 보정 벡터, 합성 벡터를 비교한다. 관측점은 고정하고 표적만 바꾸어 보자.'],
+ ['Question: does a stronger condition produce the density we expect? The left panel is an instantaneous normalized tilt; the right panel is the empirical law transported by the guided ODE. These are not generally the same family. Compare target rate and RMS spread at ω=0, 1 and above 1; the latter is not a complete diversity metric.',
+ '질문: 조건을 강하게 하면 예상한 분포가 생성될까? 왼쪽은 순간적으로 정규화한 가중 밀도이고 오른쪽은 guided ODE가 수송한 경험 분포다. 일반적으로 두 분포족은 같지 않다. ω=0, 1, 1 초과에서 표적 비율과 RMS 산포를 비교하자. 산포는 다양성의 일부만 나타낸다.'],
+ ['Question: what happens when conditions disagree? The class posterior and a synthetic waypoint likelihood define a product of weighted factors. Their log gradients add. A negative inner product indicates opposition, but cancellation requires comparable magnitudes. Move the waypoint and vary λ to find a near-cancellation point.',
+ '질문: 조건들이 서로 충돌하면 어떻게 될까? 클래스 사후확률과 인위적으로 정의한 경유지 likelihood의 가중 곱을 사용한다. 로그 기울기는 합으로 결합된다. 내적이 음수이면 충돌하지만 실제 상쇄에는 비슷한 벡터 크기가 필요하다. 경유지와 λ를 바꾸어 상쇄 지점을 찾아보자.'],
+ ['Question: why might guidance change integration difficulty? Along a path, acceleration is ∂ₜv+Jᵥv. Its normal component bends the path; its magnitude determines the leading Euler local error. The Jacobian heatmap reveals spatial sensitivity, not by itself a proof of numerical instability. Compare paths from one shared start.',
+ '질문: Guidance가 왜 적분 난이도를 바꿀 수 있을까? 경로의 가속도는 ∂ₜv+Jᵥv이다. 수직 성분은 경로를 굽게 하고 가속도 크기는 Euler 국소 오차의 선도항을 결정한다. Jacobian 열지도는 공간 민감도를 나타내며 그 자체가 불안정성의 증명은 아니다. 같은 출발점의 경로를 비교하자.'],
+ ['Question: which solver is more accurate for the same computation budget? Euler uses a tangent, Heun averages two slopes, and DPM-Solver-1 integrates the VP linear term exactly while freezing noise prediction. Compare equal NFE, not equal steps. The refined Heun result is a numerical reference, not an exact solution.',
+ '질문: 동일한 계산 예산에서 어떤 Solver가 정확할까? Euler는 접선, Heun은 두 기울기의 평균, DPM-Solver-1은 잡음 예측을 고정한 채 VP 선형항을 정확히 적분한다. Step 수가 아닌 NFE를 맞춰 비교한다. 정밀 Heun 결과는 수치 기준값이며 해석적 정답은 아니다.'],
+ ['Question: is stronger guidance always harder to integrate? The surface measures endpoint MSE across guidance strengths and evaluation budgets using shared initial samples and a separate refined reference for each strength. Look for changes in solver ranking rather than assuming monotonic error growth.',
+ '질문: Guidance가 강할수록 적분은 항상 어려울까? 동일한 초기 표본과 강도별 정밀 기준값을 사용해 Guidance 강도와 NFE에 따른 끝점 MSE를 측정한다. 오차가 단조 증가한다고 가정하지 말고 Solver 순위가 달라지는 영역을 찾아보자.'],
+ ['A compact analogy: destination and waypoint preferences steer independent walkers through a prescribed field. Compare the computed endpoints under different solvers. This is not a physical crowd model: walls do not constrain motion and walkers do not interact.',
+ '짧은 응용 예시: 목적지와 경유지 선호가 독립 보행자의 이동장을 바꾼다. Solver별 끝점을 비교하자. 실제 군중 물리 모델은 아니며 벽에 의한 이동 제한이나 보행자 간 상호작용은 포함하지 않는다.']
 ];
 const formulas=[
  '<msub><mi>v</mi><mi>gen</mi></msub><mo>=</mo><mn>3</mn><mo>(</mo><mi>x</mi><mo>+</mo><msub><mi>s</mi><mi>t</mi></msub><mo>)</mo>',
@@ -53,7 +53,7 @@ const formulas=[
 const figTitles=[
  [['Density height','밀도 높이'],['Score and generation velocity','Score와 생성 속도']],
  [['Classifier probability','군집 사후확률'],['Score and guidance vectors','Score와 유도 벡터']],
- [['Instantaneous tilted density','시각별 가중 밀도'],['Transported samples','ODE로 이동한 표본']],
+ [['Instantaneous tilted density (3D)','순간 가중 밀도 (3D)'],['Transported samples','ODE로 이동한 표본']],
  [['Two guidance directions','두 유도 방향'],['Single vs combined condition','단일·복합 조건의 표본']],
  [['Shared-start trajectories','같은 출발점의 시공간 궤적'],['Spatial Jacobian norm','공간 Jacobian 노름']],
  [['Solver trajectories','적분기별 궤적'],['Endpoint comparison','끝점 확대']],
@@ -261,7 +261,7 @@ function render(){
   const clouds=cached('clouds',key()+r,()=>[config(),config(c.weight,c.extra),base()].map(o=>
     starts.map(x=>endpoint(path(x,o,'heun',64,r)))));
   const normTilt=tiltNormalizer(), d=plot('20');
-  heat(d,x=>lean(x)/normTilt,.34);axes(d);
+  surface(d,x=>lean(x)/normTilt,22,85);text(d,'p̃ₜ(x)',13,20);
   cloudPlot(plot('21'),clouds[0]);
   const stats=points=>{
     const mean=scale(points.reduce(add,[0,0]),1/points.length);
@@ -277,10 +277,10 @@ function render(){
   const mix=plot('31');axes(mix);
   clouds[0].forEach(x=>dot(mix,flat(x),'#ad51588c',2.1));
   clouds[1].forEach(x=>dot(mix,flat(x),'#3279668c',2.1));
-  read(3,T('Weighted gradient dot product ','가중 기울기 내적 ')+f(v1[0]*v2[0]+v1[1]*v2[1])+' · ‖∑‖ = '+f(norm(add(v1,v2))));
+  read(3,T('Weighted gradient dot product ','가중 기울기 내적 ')+f(v1[0]*v2[0]+v1[1]*v2[1])+' · cos θ = '+(norm(v1)*norm(v2)>1e-10?f((v1[0]*v2[0]+v1[1]*v2[1])/(norm(v1)*norm(v2))):'—')+' · ‖∑‖ = '+f(norm(add(v1,v2))));
   const bundles=cached('paths',key()+initial,()=>[config(0),config(1),config()].map(o=>path(initial,o,'heun',512)));
   const frame=bundles[2].reduce((a,b)=>Math.abs(b.r-r)<Math.abs(a.r-r)?b:a);
-  const dynamics=acceleration(frame.x,r,config());
+  const dynamics=acceleration(frame.x,frame.r,config());
   const space=plot('40'), project=q=>iso(q.x,q.r*139);
   trails(space,bundles.map((a,i)=>[a,colors[i]]),project);
   line(space,[iso([-3,-3]),iso([-3,-3],142)],'#94aaba');
@@ -288,7 +288,7 @@ function render(){
   const jac=plot('41');
   heat(jac,x=>acceleration(x,r,config()).jacobian,18);axes(jac);
   const where=flat(frame.x);dot(jac,where,'#24313d');arrow(jac,where,dynamics.v,colors[2]);arrow(jac,where,dynamics.a,colors[1],12);
-  read(4,T('Speed ','속력 ')+f(norm(dynamics.v))+' · '+T('Spatial curvature ','공간 곡률 ')+(norm(dynamics.v)<1e-6?'—':f(dynamics.curvature))+' · ‖J‖F = '+f(dynamics.jacobian));
+  read(4,T('Speed ','속력 ')+f(norm(dynamics.v))+' · '+T('Spatial curvature ','공간 곡률 ')+(norm(dynamics.v)<1e-6?'—':f(dynamics.curvature))+' · ‖J‖F = '+f(dynamics.jacobian)+' · ‖a‖ = '+f(norm(dynamics.a))+' · '+T('Euler local error estimate','Euler 국소 오차 추정')+' = '+f(.5*(end/budget)**2*norm(dynamics.a),6));
   const reference=cached('reference',key()+initial,()=>path(initial,config()));
   const comparisons=cached('comparison',key()+initial+budget,()=>methods.map(m=>path(initial,config(),m,budget)));
   trails(plot('50'),[...comparisons.map((a,i)=>[a,colors[i]]),[reference,'#233948']],q=>flat(q.x),true);
