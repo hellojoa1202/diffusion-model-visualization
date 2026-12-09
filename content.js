@@ -3,7 +3,7 @@ export const title=['Geometry and Numerical Dynamics of Guided Diffusion','Guida
 export const chapters=[
  {
   name:['One start, two paths','같은 출발점에서 갈라지는 경로'],
-  purpose:["Compare where guided and unguided paths separate in space–time.", "같은 출발점에서 기본 경로와 유도 경로가 갈라지는 시점과 위치 확인."],
+  purpose:["Start with the same noise sample and change its target cluster. The moving slice shows when the two paths separate.", "같은 잡음 표본에 목표 군집을 지정하고 두 경로를 재생. 높이가 같은 두 점을 따라가면 조건을 준 경로가 언제 어느 쪽으로 갈라지는지 볼 수 있음"],
   plot:['Probability-flow paths in 3D space–time','3차원 시공간에서 본 확률 흐름 ODE'],
   guide:['Pick a point on the bottom plane, then play. Both markers move along the same horizontal time slice.','상자 바닥에서 출발점을 찍고 재생. 같은 높이의 두 점이 시각 r에 각각 어디에 있는지 비교.'],
   formula:'d x / d r = v(x,r) = 3[x + s(x,r)]',
@@ -12,16 +12,16 @@ export const chapters=[
  },
  {
   name:['From class probability to a direction','조건 확률이 이동 방향이 되는 과정'],
-  purpose:["Connect the slope of class probability to the direction of the guidance vector.", "목표 군집 확률이 높아지는 쪽과 유도 벡터의 방향 확인."],
+  purpose:["Move a probe on the class-probability surface. The arrows show how the target changes the base score at that point.", "관측점과 목표 군집을 바꾸면 왼쪽 표면에서 목표 확률이 달라짐. 오른쪽 화살표로 그 변화가 기존 score에 어떤 방향을 더하는지 비교"],
   plot:['Class posterior and score-vector addition','목표 군집의 사후확률과 score 벡터 합성'],
-  guide:['Move the probe in the planar figure and switch the target. The surface marks the same point’s probability.','평면 그림에서 관측점을 옮기고 목표 군집 전환. 3차원 표면의 점은 같은 관측점의 목표 확률.'],
+  guide:['Click the planar figure to move the probe. The marker on the surface shows the class probability at the same point.','오른쪽 평면을 클릭해 관측점을 이동. 왼쪽 표면의 점은 그 자리에서의 목표 군집 확률.'],
   formula:'s_g = s + ω∇ₓ log p(c | x,r)',
-  note:['Redder background means greater target probability. The red arrow starts at the end of the base score and points in the direction that raises log target probability. The combined arrow starts at the probe.','배경이 붉을수록 목표 군집 확률이 높음. 파란 화살표 끝에서 출발하는 빨간 화살표는 목표 군집의 로그 확률이 증가하는 방향. 합성 score는 관측점에서 출발.'],
+  note:['The dashed contours trace fixed target probabilities. The guidance arrow points toward higher log target probability. It begins at the tip of the base-score arrow.','점선은 목표 군집 확률이 같은 위치를 이은 선. 파란 기본 score 끝에 목표 확률을 높이는 빨간 유도 벡터를 더하면, 관측점에서 시작하는 합성 score가 나옴.'],
   detail:['Take the spatial gradient of log p(x|c) = log p(x) + log p(c|x) − log p(c). At ω = 1 this yields the conditional score. In the reverse-time ODE the score change adds 3ω∇ₓ log p(c|x,r) to the velocity.','Bayes 식 log p(x|c) = log p(x) + log p(c|x) − log p(c)의 공간 미분. ω = 1이면 조건부 score. 역시간 ODE에서는 속도에 3ω∇ₓ log p(c|x,r)가 더해짐.']
  },
  {
   name:['Strength and timing change the sample cloud','유도 강도와 시작 시점에 따른 분포 변화'],
-  purpose:["Compare final densities for early and delayed guidance using identical initial samples.", "같은 초기 표본에서 유도 시작 시점에 따른 최종 밀도와 도착 비율 확인."],
+  purpose:["Use identical noise samples and guidance strength. The final density shows what changes when guidance begins later.", "같은 초기 표본을 두고 유도 시작 시각만 다르게 설정. 최종 밀도의 봉우리와 목표 영역 비율로 조건이 늦게 들어갔을 때 남는 차이를 비교"],
   plot:['The same noise samples with early vs. delayed guidance','같은 초기 표본에 처음부터 유도한 경우와 늦게 유도한 경우'],
   guide:['Keep ω fixed and delay the onset. Compare the proportion on the target side and the spread along the target side.','ω를 고정하고 유도 시작을 늦춰 본다. 목표 영역에 도착한 비율과 그 안에서 표본이 얼마나 퍼져 있는지 비교한다.'],
   formula:'p̃ᵣ(x) ∝ pᵣ(x) p(c | x,r)ᵠ',
@@ -30,7 +30,7 @@ export const chapters=[
  },
  {
   name:['More conditions, competing directions','조건 개수와 강도가 만드는 방향 변화'],
-  purpose:["Check how the number, weights and radius of conditions affect the resultant direction and endpoints.", "조건 개수·강도·경유 반경에 따른 합성 방향과 도착 위치 확인."],
+  purpose:["Add a waypoint and then an opposing target. Vary their weights to see when the vectors add and when they cancel.", "목표 군집에 경유 조건이나 반대 군집 조건을 추가. 강도와 경유 반경을 바꿔 각 벡터가 얼마나 강화·상쇄되고 도착 표본이 어디로 이동하는지 비교"],
   plot:['Condition vectors at one probe and the guided endpoints','한 관측점의 조건 벡터와 유도 후 도착점'],
   guide:['Switch from 1 to 2 conditions and narrow the radius. Then add condition 3 and compare the endpoints. Filled circles grow where samples overlap. The number marks the count in a dense bin.','1개에서 2개로 바꾸고 경유 반경을 줄인 뒤 3번째 조건을 추가한다. 도착점이 많이 겹친 곳은 원이 커지고, 표시된 숫자로 표본 수를 읽을 수 있다.'],
   formula:'Δs = Σᵢ ωᵢ∇ₓ log hᵢ(x,r)',
@@ -39,34 +39,34 @@ export const chapters=[
  },
  {
   name:['Where the guided path bends','유도 경로는 어디에서 휘는가'],
-  purpose:["Locate where the guided path bends and compare it with a straight Euler step.", "유도 경로가 휘는 구간과 접선으로 한 스텝 이동했을 때의 오차 확인."],
+  purpose:["Choose a point along the path and use its current velocity to take one straight step. Compare that prediction with the same-time point on the curved path.", "경로 위에서 지점을 고르고 그 순간의 속도만으로 한 스텝 직진. 같은 시각까지 적분한 점과의 거리를 재면 경로의 휘어짐과 속도 변화가 만드는 Euler 오차를 볼 수 있음"],
   plot:['Local tangent, continuation, and a one-step prediction','현재 접선과 정밀 경로, 한 스텝 예측점'],
-  guide:['Move the observation time. Compare the dashed Euler step with the solid curve to the same next time.','관측 시각을 움직인다. 현재 속도로 직진한 점선과 같은 다음 시각까지 적분한 실선을 비교한다.'],
+  guide:['Move the observation time to shift the highlighted segment. The graph beneath it compares the measured error with the acceleration-based estimate.','관측 시각을 움직이면 강조 구간도 이동. 아래 그래프의 같은 시각에서 실제 오차와 가속도로 추정한 값을 함께 비교.'],
   formula:'ẍ = ∂ᵣv + (∂ₓv)v',
-  note:['The 3D view shows time as height. The planar view shows perpendicular acceleration in green. The curve and the dashed tangent step both end at r+h.','3차원 그림의 높이는 시각. 평면의 초록 화살표는 속도에 수직인 가속도 성분. 곡선과 접선 점선은 모두 같은 시각 r+h에 도착.'],
+  note:['In the local view, the dashed straight step and the solid reference curve both end at r+h. The perpendicular acceleration shows the direction of bending. The full acceleration controls the leading local error estimate.','확대 그림의 접선 점선과 정밀 경로 실선은 모두 같은 시각 r+h에 도착. 초록 수직 가속도는 휘는 방향을, 전체 가속도는 한 스텝 오차의 선도항을 결정.'],
   detail:['Along a path, the field can change because the time changes and because the particle moves through space. Expanding the next point gives x(r+h) = x(r) + hv + ½h²ẍ + O(h³). Perpendicular acceleration measures bending. The full acceleration contributes to Euler error.','속도장의 변화는 시간 자체의 변화와 입자 위치의 변화에서 함께 발생. x(r+h) = x(r) + hv + ½h²ẍ + O(h³). 수직 가속도는 휘어짐을, 전체 가속도는 Euler 국소 오차의 선도항을 결정.']
  },
  {
   name:['How three solvers take one step','세 적분기의 한 스텝 계산 방식'],
-  purpose:["Compare the three solvers’ updates from the same point over the same time interval.", "같은 출발점·시간 간격에서 세 적분기의 계산 방식과 도착점 차이 확인."],
+  purpose:["Give Euler, Heun and DPM-Solver the same starting point and time interval. Step through their constructions and compare where each one lands.", "같은 점과 시간 간격을 주고 Euler·Heun·DPM-Solver-1이 다음 점을 계산하는 과정 비교. 적분기 버튼으로 계산에 쓰는 기울기와 보정항을 바꿔 보고 정밀 기준점 주변의 오차도 함께 비교"],
   plot:['Local construction and magnified endpoint offsets','한 스텝 계산 기하와 기준점 주변 확대'],
-  guide:['Change h to separate the endpoints. Follow Heun’s second slope from the Euler trial point. Compare the endpoint errors in the table.','h를 바꿔 예측점 사이의 간격을 본다. Euler 시험점에서 시작하는 Heun의 두 번째 기울기를 따라가고 표에서 끝점 오차를 비교한다.'],
+  guide:['Select a method to isolate its construction on the left. On the right, a longer offset from the center means greater error over this same interval.','적분기 버튼으로 왼쪽에 계산 과정을 하나씩 표시. 오른쪽은 중앙의 정밀 기준점에서 멀수록 한 스텝 오차가 큼.'],
   formula:'k₁ = v(x,r),　k₂ = v(x + hk₁,r+h)',
   note:['Euler uses k₁. Heun averages k₁ and k₂. DPM-Solver-1 integrates the known VP part analytically while holding the noise estimate fixed over the step.','Euler는 k₁ 사용. Heun은 k₁과 k₂의 평균 사용. DPM-Solver-1은 구간 내 잡음 추정값을 고정하고 VP 방정식의 알려진 부분을 해석적으로 적분.'],
   detail:['The Heun point is x + h(k₁+k₂)/2. A refined Heun solve over the same interval gives the reference endpoint. The one-step evaluation costs are 1, 2 and 1. The next experiment matches the total evaluations from noise to the final time.','Heun의 예측점은 x + h(k₁+k₂)/2. 같은 구간을 촘촘히 나눈 Heun 끝점이 기준. 한 스텝의 속도장 평가 횟수는 각각 1, 2, 1회. 다음 실험에서는 전체 구간의 평가 횟수를 맞춤.']
  },
  {
   name:['Guidance strength meets evaluation budget','유도 강도와 계산 예산에 따른 오차'],
-  purpose:["Compare solver errors at equal field-evaluation budgets as guidance changes.", "같은 속도장 평가 횟수에서 유도 강도에 따른 적분기별 끝점 오차 확인."],
+  purpose:["Run the solvers from the same noise samples at equal evaluation budgets. Compare where their errors grow and how large they are at the endpoint.", "이제 잡음부터 끝까지 여러 스텝을 적분. 같은 속도장 평가 횟수에서 어떤 적분기의 끝점이 더 정확한지, 그 차이가 생성 중 어느 구간에서 커지는지 비교"],
   plot:['RMS endpoint error versus field evaluations','속도장 평가 횟수에 따른 RMS 끝점 오차'],
-  guide:['Change ω and select a budget. Compare each solid curve to its dashed ω = 0 counterpart and inspect the values at the selected budget.','ω와 평가 횟수를 바꾼다. 같은 색의 실선과 ω = 0 점선을 비교한 뒤 선택한 평가 횟수에서 오차를 읽는다.'],
+  guide:['Choose NFE on the left, then look at the right plot to see whether the curves diverge early or late. The rightmost value equals the selected endpoint error on the left.','왼쪽에서 평가 횟수별 끝점 오차를 비교. 오른쪽은 선택한 횟수에서 생성 초반과 후반 중 어느 구간에 오차가 커지는지 표시. 오른쪽 그래프의 마지막 값이 왼쪽 선택값과 대응.'],
   formula:'RMSE = √(mean ‖x_solver − x_ref‖²)',
-  note:['All methods use the same initial samples and the same NFE. Each guidance strength has its own refined reference trajectory. Both axes are logarithmic.','세 방법 모두 같은 초기 표본과 같은 NFE 사용. 강도가 달라지면 해당 속도장의 정밀 기준도 다시 계산. 가로·세로축 모두 로그 눈금.'],
-  detail:['Heun uses NFE/2 steps, while Euler and DPM-Solver-1 use NFE steps. This study compares the numerical error of a particular smooth toy field on a fixed finite set of shared noise samples.','Heun 스텝 수는 NFE/2, Euler와 DPM-Solver-1은 NFE. 오차는 이 해석적 예제와 동일한 유한 초기 표본에 대한 수치 결과.']
+  note:['All methods use the same initial samples and the same NFE. Each guidance strength has its own refined reference trajectory. The left axes are logarithmic and the right axes are linear.','세 방법 모두 같은 초기 표본과 같은 NFE 사용. 강도마다 해당 속도장의 정밀 기준을 다시 계산. 왼쪽 양축은 로그 눈금, 오른쪽 양축은 선형 눈금.'],
+  detail:['Heun uses NFE/2 steps, while Euler and DPM-Solver-1 use NFE steps. The plot reports RMS across 16 shared samples. For intermediate times all paths are linearly interpolated between their solver steps.','Heun 스텝 수는 NFE/2, Euler와 DPM-Solver-1은 NFE. 같은 초기 표본 16개의 거리를 RMS로 집계. 중간 시각의 위치는 각 적분기의 스텝 사이를 선형 보간.']
  },
  {
   name:['A crowd with two possible exits','두 출구가 있는 군중 이동 예제'],
-  purpose:["Track the effects of exit preference, a waypoint, and solver budget on the crowd’s paths.", "출구 선호·경유 조건·계산 예산에 따른 보행 경로와 도착 위치 변화 확인."],
+  purpose:["Change the preferred exit, waypoint or solver budget to see how a shared group moves and where it arrives.", "같은 초기 보행자 집단에 출구 선호와 경유 조건을 적용. 조건을 바꿨을 때 이동 경로가 달라지는 모습과 적분기가 만드는 위치 차이를 함께 관찰"],
   plot:['Overhead route map with paired trajectory predictions','위에서 본 이동 통로와 동일 보행자의 경로 비교'],
   guide:['Choose an exit and toggle the waypoint. Play the movement, then reduce NFE to see the solver separate from the refined reference.','출구를 고르고 경유 조건을 켠다. 이동을 재생한 뒤 NFE를 낮춰 선택한 적분기와 기준 경로가 벌어지는 지점을 본다.'],
   formula:'v(x,r) = 3[x + s(x,r) + Δs(x,r)]',

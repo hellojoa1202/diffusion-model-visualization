@@ -1,5 +1,5 @@
-import { chapters, title } from './content.js?v=guided-3d-20261209';
-import { render, budgets, finish, names, timeFloor } from './plots.js?v=guided-3d-20261209';
+import { chapters, title } from './content.js?v=guided-study-20261209';
+import { render, budgets, finish, names, timeFloor, bendPoint } from './plots.js?v=guided-study-20261209';
 
 const ko=document.documentElement.lang==='ko';
 const t=(en,kr)=>ko?kr:en;
@@ -9,7 +9,7 @@ const state=chapters.map((_,i)=>({
   weight:i===2?.6:1.6,time:i===0?.82:i===7?.58:i===5?.54:.69, onset:.82,
   x:i===0?-.5:i===4?.12:-.17, y:i===0?.78:i===4?.85:.46,
   conditionCount:2, radius:.92, waypointWeight:.65, leftWeight:1.2, waypoint:true,
-  h:.22,budget:24,method:'heun'
+  h:.22,budget:24,method:'heun',stepView:1
 }));
 const playable=new Set([0,7]);
 const digit=i=>i===7?t('Extension','확장'):String(i+1).padStart(2,'0');
@@ -24,8 +24,7 @@ const time=(en='Time r',kr='시각 r',min=0,max=finish)=>range('time',en,kr,min,
 const weight=()=>range('weight','Guidance strength ω','유도 강도 ω',0,4,.1);
 const target=()=>select('target','Target cluster','목표 군집',targets);
 const budget=()=>select('budget','Total field evaluations (NFE)','총 속도장 평가 횟수 (NFE)',budgets.map(n=>[n,n,n]));
-const xy=(en,kr)=>range('x',en+' x',kr+' x',-2.8,2.8,.01)+range('y',en+' y',kr+' y',-2.3,2.3,.01);
-const seed=()=>'<button type="button" data-seed>'+t('Change noise samples','초기 잡음 바꾸기')+'</button>';
+const xy=(en,kr,bound=2.8)=>range('x',en+' x',kr+' x',-bound,bound,.001)+range('y',en+' y',kr+' y',-bound,bound,.001);
 const count=()=>'<fieldset class="condition-control"><legend>'+t('Number of conditions','조건 개수')+'</legend><div class="number-buttons">'+
  [0,1,2,3].map(n=>'<button type="button" data-count="'+n+'" aria-pressed="false">'+n+'</button>').join('')+'</div></fieldset>';
 function primaryControls(i) {
@@ -35,7 +34,7 @@ function primaryControls(i) {
     case 2: return weight()+range('onset','Delayed onset r','늦은 유도 시작 시각 r',0,finish,.005);
     case 3: return count();
     case 4: return time('Point on path r','경로의 관측 시각 r',0,.84)+weight();
-    case 5: return range('h','Step length h','한 스텝 간격 h',.03,.36,.01)+time('Step start r','한 스텝 시작 시각 r',0,.60);
+    case 5: return range('h','Step length h','한 스텝 간격 h',.03,.36,.01)+time('Step start r','한 스텝 시작 시각 r',0,.84);
     case 6: return weight()+budget();
     case 7: return select('target','Preferred exit','선호 출구',exits)+
       '<label class="check-field"><input type="checkbox" data-key="waypoint"> '+t('Waypoint','경유 조건')+'</label>'+
@@ -46,10 +45,12 @@ function advancedControls(i) {
   switch(i) {
     case 0: return xy('Start','출발점')+weight();
     case 1: return xy('Probe','관측점')+time();
-    case 2: case 6: return target()+seed();
-    case 3: return xy('Probe','관측점')+time();
-    case 4: case 5: return xy('Start','출발점')+(i===5?weight():target());
-    case 7: return time()+seed();
+    case 2: return target();
+    case 6: return '';
+    case 3: return xy('Probe','관측점');
+    case 4: return xy('Start','출발점');
+    case 5: return xy('Step start','스텝 출발점',4);
+    case 7: return time();
   }
 }
 const conditionSettings=()=>'<div class="condition-settings">'+
@@ -62,14 +63,16 @@ const secondFig={
   4:['Tangent step in the sample plane','평면에서 본 접선 한 스텝'],
   2:['Delayed guidance','선택한 시각부터 유도'],
   3:['Endpoints from shared noise','같은 초기 잡음에서 나온 도착점'],
-  5:['Endpoint error, magnified','기준점 주변 끝점 오차 확대']
+  5:['Endpoint error, magnified','정밀 기준점 주변의 오차 확대'],
+  6:['Error along the same generation run','생성 시간에 따른 위치 오차']
 };
 const leftFig={
   1:['3D target probability','3차원 목표 군집 확률'],
   4:['3D space–time path','3차원 시공간 경로'],
   2:['Guidance from the start','처음부터 유도'],
   3:['Vector addition at the probe','관측점에서의 벡터 합성'],
-  5:['Step construction','한 스텝의 계산 순서']
+  5:['Step construction','적분기별 한 스텝의 계산'],
+  6:['Final error versus evaluation budget','총 속도장 평가 횟수와 최종 오차']
 };
 const formula=(markup,i)=>i===2
   ? 'p̃ᵣ(x) ∝ pᵣ(x) p(c | x,r)<sup>ω</sup>'
@@ -80,25 +83,38 @@ const short=['Paired paths|경로 비교','Guidance vectors|유도 벡터','Timi
 function figure(i,j,label) {
   const space=j===0&&[0,4].includes(i);
   const threeD=space||i===2||(i===1&&j===0);
-  const interactive=(j===0&&[0,3].includes(i))||(j===1&&[1,4].includes(i));
+  const interactive=(j===0&&[0,3].includes(i))||(j===1&&i===1);
   const hint=interactive?t('. Click to set the point. Coordinates are also available below.','. 클릭으로 점을 옮길 수 있으며 아래 좌표 조절도 가능합니다.'):'';
   return '<figure><figcaption>'+label+'</figcaption><svg class="experiment-plot'+(threeD?' three-d':'')+
    '" id="plot-'+i+'-'+j+'" viewBox="0 0 500 '+(threeD?350:320)+'" role="img" aria-label="'+label+hint+'"'+
    (interactive?' data-map="'+(space?'floor':'plane')+'"':'')+'></svg></figure>';
 }
+function settings(chapter,i) {
+  const controls=advancedControls(i);
+  return '<details class="demo-settings"><summary>'+
+    (controls?t('Controls and derivation','세부 조절과 수식 해설'):t('Derivation','수식 해설'))+'</summary>'+
+    (controls?'<div class="control-callout"><h3>'+t('Individual controls','세부 조절')+
+      '</h3><div class="toolbar controls">'+controls+'</div></div>':'')+
+    '<div class="derivation"><h3>'+t('Derivation','수식 해설')+'</h3><p>'+t(...chapter.detail)+'</p></div></details>';
+}
+const stepViews=()=>'<div class="step-views" role="group" aria-label="'+t('Method drawn in the left plot','왼쪽 그림에 표시할 적분기')+'">'+
+  names.map((name,i)=>'<button type="button" data-step-view="'+i+'" aria-pressed="false">'+name+'</button>').join('')+'</div>';
 function section(chapter,i) {
   const paired=Boolean(secondFig[i]);
   const primary=primaryControls(i);
   const play=playable.has(i)?'<button type="button" data-play aria-pressed="false">'+t('Play','재생')+'</button>':'';
+  const profile=i===4?'<figure class="error-profile"><figcaption>'+t('Local error at each start time','출발 시각별 Euler 한 스텝 오차')+
+    '</figcaption><svg class="experiment-plot" id="plot-4-2" viewBox="0 0 700 170" role="img" aria-label="'+
+    t('Euler local error along the path','경로를 따라 본 Euler의 한 스텝 오차')+'"></svg></figure>':'';
+  const next=i===4?'<button class="continue-study" type="button" data-compare-step>'+
+    t('Compare this step in §6 →','이 지점의 한 스텝을 6번에서 비교 →')+'</button>':'';
   return '<section class="experiment" id="s'+i+'"><div class="section-heading"><span class="chapter-number">'+digit(i)+
    '</span><div><h2>'+t(...chapter.name)+'</h2><p class="chapter-purpose">'+t(...chapter.purpose)+'</p></div></div>'+
-   '<div class="toolbar">'+play+primary+'</div>'+(i===3?conditionSettings():'')+
+   '<div class="toolbar">'+play+primary+'</div>'+(i===3?conditionSettings():i===5?stepViews():'')+
    '<div class="experiment-layout"><div class="visual"><div class="figure-grid'+(paired?' pair':'')+'">'+
-   figure(i,0,t(...(leftFig[i]??chapter.plot)))+(paired?figure(i,1,t(...secondFig[i])):'')+'</div>'+
-   '<div class="result" id="result-'+i+'"></div><p class="figure-guide">'+t(...chapter.guide)+'</p>'+
-   '<details class="demo-settings"><summary>'+t('Detailed settings and derivation','세부 조절과 수식 해설')+
-   '</summary><div class="settings-inner"><div class="toolbar">'+advancedControls(i)+'</div>'+
-   '<p>'+t(...chapter.detail)+'</p></div></details></div>'+
+   figure(i,0,t(...(leftFig[i]??chapter.plot)))+(paired?figure(i,1,t(...secondFig[i])):'')+'</div>'+profile+
+   '<div class="result" id="result-'+i+'"></div><div class="figure-guide"><p>'+t(...chapter.guide)+'</p>'+next+'</div>'+
+   settings(chapter,i)+'</div>'+
    '<div class="explanation"><h3>'+t('Reading the figure','그림을 읽는 기준')+'</h3><div class="formula" dir="ltr">'+
    formula(chapter.formula,i)+'</div><p>'+t(...chapter.note)+'</p><div class="plot-key" id="key-'+i+'"></div></div></div></section>';
 }
@@ -164,13 +180,18 @@ function play(i) {
   }
   clock.frame=requestAnimationFrame(tick);
 }
+const stepLimit=r=>Math.min(.36,Math.floor((finish-r)*100)/100);
 function update(i) {
   const current=state[i], section=sections[i];
   for(const input of section.querySelectorAll('[data-key]')){
+    if(i===5&&input.dataset.key==='h')input.max=stepLimit(current.time);
     if(input.type==='checkbox')input.checked=current[input.dataset.key];
     else input.value=current[input.dataset.key];
   }
   for(const label of section.querySelectorAll('[data-value]'))label.value=current[label.dataset.value].toFixed(2);
+  for(const button of section.querySelectorAll('[data-step-view]')){
+    button.setAttribute('aria-pressed',String(Number(button.dataset.stepView)===current.stepView));
+  }
   for(const button of section.querySelectorAll('[data-count]')){
     button.setAttribute('aria-pressed',String(Number(button.dataset.count)===current.conditionCount));
   }
@@ -182,6 +203,7 @@ sections.forEach((section,i)=>{
     if(!key)return;
     stop(i);
     state[i][key]=input.type==='checkbox'?input.checked:['target','method'].includes(key)?input.value:Number(input.value);
+    if(i===5&&key==='time')state[i].h=Math.min(state[i].h,stepLimit(state[i].time));
     update(i);
     requestPlot(i);
   });
@@ -189,7 +211,19 @@ sections.forEach((section,i)=>{
     const button=event.target.closest('button');
     const map=event.target.closest('svg[data-map]');
     if(button?.hasAttribute('data-play'))play(i);
-    if(button?.hasAttribute('data-seed')){stop(i);state[i].seed++;requestPlot(i);}
+    if(button?.hasAttribute('data-step-view')){
+      state[i].stepView=Number(button.dataset.stepView);
+      update(i);
+      requestPlot(i);
+    }
+    if(button?.hasAttribute('data-compare-step')){
+      const current=state[i];
+      const [x,y]=bendPoint(current);
+      Object.assign(state[5],{x,y,h:.14,time:current.time,target:current.target,weight:current.weight});
+      update(5);
+      requestPlot(5);
+      location.hash='s5';
+    }
     if(button?.hasAttribute('data-count')){
       state[i].conditionCount=Number(button.dataset.count);
       update(i);

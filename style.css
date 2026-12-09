@@ -151,16 +151,26 @@ figcaption { margin: 0 0 5px; font-size: 12px; line-height: 1.4; color: var(--bl
 .result span { font-size: 11px; color: var(--muted); line-height: 1.4; }
 .result output { font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; color: var(--metric); font-weight: 630; }
 .figure-guide { color: var(--muted); font-size: 12px; line-height: 1.6; }
-.demo-settings { margin-top: 12px; font-size: 12px; color: var(--muted); }
-.demo-settings summary { color: var(--blue-ink); cursor: pointer; width: fit-content; }
-.settings-inner { padding: 10px 12px; margin-top: 7px; background: #edf5f8; }
-.settings-inner .toolbar { margin-bottom: 7px; }
-.settings-inner p { max-width: 74ch; }
+.demo-settings { border-top: 1px solid var(--line); margin: 12px 0 16px; font-size: 12px; color: var(--muted); }
+.demo-settings summary { padding: 8px 0; color: var(--blue-ink); cursor: pointer; width: fit-content; }
+.control-callout { background: #f5f7f8; padding: 9px 13px 7px; }
+.control-callout h3, .derivation h3 { color: var(--ink); }
+.control-callout .controls { margin: 6px 0 2px; }
+.control-callout .field { flex: 0 1 180px; min-width: 115px; }
+.derivation { margin-top: 11px; padding: 0 1px 4px; }
+.derivation p { margin-top: 3px; max-width: 75ch; }
+.step-views { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.step-views button[aria-pressed="true"] { border-color: #657781; background: #f1f4f5; }
+.error-profile { margin-top: 11px; }
+.error-profile .experiment-plot { aspect-ratio: 700/170; }
+.continue-study { margin-top: 8px; }
+.experiment :is(button,input,select,summary):focus-visible { outline: 1px solid #667580; outline-offset: 2px; }
+.experiment input[type=range]:focus:not(:focus-visible) { outline: none; }
 .condition-control { min-width: 0; padding: 0; border: 0; }
 .condition-control legend { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
 .number-buttons { display: flex; gap: 5px; }
 .number-buttons button { width: 42px; font-variant-numeric: tabular-nums; }
-.number-buttons button[aria-pressed="true"] { color: #174763; background: #e6f1f7; border-color: #6c97b0; }
+.number-buttons button[aria-pressed="true"] { color: #253b47; background: #f1f4f5; border-color: #657781; }
 .condition-settings { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
 .condition-settings > div {
   flex: 0 1 auto;
@@ -168,15 +178,12 @@ figcaption { margin: 0 0 5px; font-size: 12px; line-height: 1.4; color: var(--bl
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding: 6px 10px;
-  border-left: 2px solid #a8444f;
-  background: #faf5f6;
+  padding: 3px 0;
+  margin-right: 8px;
 }
-.condition-settings > div:nth-child(2) { border-color: #15766e; background: #eff7f5; }
-.condition-settings > div:nth-child(3) { border-color: #805aa4; background: #f7f3fa; }
 .condition-settings .field { width: 158px; }
 .condition-settings .field > span { display: flex; justify-content: space-between; gap: 4px; }
-.condition-settings .field output { margin-left: 0; }
+.condition-settings .field output { margin-left: 0; color: var(--ink); }
 footer { padding: 12px 0 15px; }
 footer ul { padding-left: 20px; }
 
@@ -211,7 +218,7 @@ footer ul { padding-left: 20px; }
   .experiment-plot text { font-size: 16px; }
 }
 
-.chapter-purpose { color: #526773; font-size: 13px; }
+.chapter-purpose { color: #526773; font-size: 13px; line-height: 1.65; }
 .experiment-plot.three-d { aspect-ratio: 500/350; background: #fbfdfe; }
 .experiment-plot.three-d text { font-size: 13px; }
 #s0 .figure-grid figure { max-width: 650px; }
@@ -219,3 +226,5 @@ footer ul { padding-left: 20px; }
   .figure-grid.pair { grid-template-columns: minmax(0,1fr); }
   .experiment-plot.three-d text { font-size: 16px; }
 }
+
+@media (max-width: 560px) { .error-profile .experiment-plot text { font-size: 19px; } }

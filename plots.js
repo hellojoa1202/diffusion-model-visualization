@@ -1,5 +1,5 @@
-import './geometry3d.js?v=guided-3d-20261209';
-import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale } from './model.js?v=guided-3d-20261209';
+import './geometry3d.js?v=guided-study-20261209';
+import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale, alpha, sigma } from './model.js?v=guided-study-20261209';
 
 export const finish=.985;
 export const budgets=[8,12,16,24,32,48,64,96];
@@ -112,14 +112,17 @@ function boundary(s,r){
   const normal=sub(right,left), tangent=[-normal[1],normal[0]], step=scale(tangent,6/norm(tangent));
   return line(position(sub(mid,step)),position(add(mid,step)),'#788b98',1.25,'5 5');
 }
-function scalarHeat(probability){
-  let background='';
-  for(let y=0;y<320;y+=10)for(let x=0;x<500;x+=10){
-    const p=probability([(x+5-250)/57,(160-y-5)/57]);
-    const rgb=[Math.round(223+25*p),Math.round(239-18*p),Math.round(247-23*p)];
-    background+=rect(x,y,10,10,'rgb('+rgb.join(',')+')');
-  }
-  return background;
+function probabilityContours(s,r){
+  const means=statistics([0,0],r,s).means, mid=scale(add(means[0],means[1]),.5);
+  const gradient=scale(statistics(mid,r,s).guide,2), magnitude=norm(gradient);
+  const tangent=scale([-gradient[1],gradient[0]],1/magnitude);
+  return [.25,.5,.75].map(p=>{
+    const spot=add(mid,scale(gradient,Math.log(p/(1-p))/magnitude**2));
+    const a=position(sub(spot,scale(tangent,7))), b=position(add(spot,scale(tangent,7)));
+    const x=a[0]+(b[0]-a[0])*(43-a[1])/(b[1]-a[1]);
+    return line(a,b,'#9baab2',p===.5?1.6:1,p===.5?'5 4':'2 4')+
+      (x>31&&x<469?text(x+6,42,percent(p),palette.muted):'');
+  }).join('');
 }
 
 function renderPaths(s,t){
@@ -140,17 +143,18 @@ function renderScore(s,t){
   const r=s.time, x=start(s), info=statistics(x,r,s);
   const delta=scale(info.guide,s.weight), total=add(info.score,delta);
   const probability=p=>Math.exp(statistics(p,r,s).logClass);
-  const heat=memo('posterior',[r,s.target],()=>scalarHeat(probability));
+
   const g=Math.min(30,92/Math.max(.01,norm(info.score),norm(delta),norm(total)));
   const origin=position(x), locate=v=>add(origin,[v[0]*g,-v[1]*g]);
   const b=locate(info.score);
   map(1,0,G.surface({density:probability,t:r,bound:2.85,maxDensity:1,n:22,
     color:palette.guide,verticalLabel:'p(c|x,r)',probe:x,filled:true,width:500,pixels:350}));
-  map(1,1,heat+boundary(s,r)+axisLabels()+
+  map(1,1,sceneGrid()+probabilityContours(s,r)+axisLabels()+
     arrow(origin,locate(total),palette.waypoint,3.5,'6 4')+arrow(origin,b,palette.base,2.8)+
     arrow(b,locate(total),palette.guide,2.8)+dot(origin,4.5,palette.ref,'white'));
   keys(1,[[t('Base score s','기본 score s'),palette.base],[t('Weighted class gradient','가중 조건 기울기'),palette.guide],
-    [t('Combined score','합성 score'),palette.waypoint,'dashed']]);
+    [t('Combined score','합성 score'),palette.waypoint,'dashed'],
+    [t('Equal-probability lines','같은 확률을 잇는 선'),'#9baab2','dashed']]);
   results(1,[[t('Target probability at probe','관측점에서의 목표 확률'),percent(Math.exp(info.logClass))],
     [t('Class arrow length in score units','조건 기울기의 크기'),fmt(norm(delta)),palette.guide]]);
 }
@@ -217,37 +221,70 @@ function renderConditions(s,t){
   keys(3,[...terms.map((_,i)=>[labels[i],conditionColors[i]]),[t('Resultant guidance','합성 유도 벡터'),palette.ref,'dashed'],
     [t('Unguided endpoints','기본 경로 도착점'),'#8197a6','ring']]);
 }
+const bendH=.14;
+function bendPath(s){
+  const x=start(s), conditions=[guide(s.target,s.weight)];
+  return memo('bend-guided',[x,conditions],()=>solve(x,s,conditions,512));
+}
+export const bendPoint=s=>at(bendPath(s),s.time);
+function localEuler(path,r,opts){
+  const now=at(path,r), exact=at(path,r+bendH), dyn=acceleration(now,r,opts);
+  const euler=add(now,scale(dyn.v,bendH));
+  return {now,exact,dyn,euler,error:norm(sub(euler,exact)),leading:.5*bendH**2*norm(dyn.a)};
+}
+function drawBendProfile(profile,current,r,t){
+  const maximum=Math.max(.001,...profile.flatMap(p=>[p.error,p.leading]),current.error,current.leading);
+  const X=t=>56+t/.84*610, Y=e=>130-100*e/maximum;
+  let markup=rect(0,0,700,170,'#f8fafb');
+  for(const v of [0,maximum/2,maximum]){
+    markup+=line([56,Y(v)],[666,Y(v)],'#d9e3e9')+text(48,Y(v)+4,fmt(v,3),palette.muted,'end');
+  }
+  for(const v of [0,.21,.42,.63,.84])markup+=text(X(v),153,fmt(v),palette.muted,'middle');
+  markup+=text(685,154,'r',palette.muted,'end')+text(56,19,t('Error magnitude','오차 크기'));
+  markup+=poly(profile.map(p=>[X(p.r),Y(p.leading)]),palette.muted,1.8,'5 4');
+  markup+=poly(profile.map(p=>[X(p.r),Y(p.error)]),palette.dpm,2.4);
+  markup+=line([X(r),25],[X(r),130],'#7d8f9e',1.2,'3 4')+
+    dot([X(r),Y(current.error)],4.5,palette.dpm,'white')+dot([X(r),Y(current.leading)],4.5,'white',palette.muted);
+  map(4,2,markup);
+}
 function renderBend(s,t){
-  const x=start(s), conditions=[guide(s.target,s.weight)], r=s.time, h=.14;
+  const x=start(s), r=s.time, h=bendH, opts=options(s);
   const plain=memo('bend-plain',x,()=>solve(x,s,baseline,512));
-  const path=memo('bend-guided',[x,conditions],()=>solve(x,s,conditions,512));
-  const now=at(path,r), exact=at(path,r+h), dyn=acceleration(now,r,options(s,conditions));
+  const path=bendPath(s);
+  const local=localEuler(path,r,opts), {now,exact,dyn,euler}=local;
   const denominator=mag2(dyn.v,dyn.v);
   const normal=denominator>1e-10?sub(dyn.a,scale(dyn.v,mag2(dyn.a,dyn.v)/denominator)):[0,0];
-  const euler=add(now,scale(dyn.v,h));
-  const next=path.filter(p=>p.r>r&&p.r<r+h).map(p=>position(p.x));
-  const anchor=position(now), displayScale=Math.min(11,60/Math.max(.001,norm(normal)));
+  const segment=[{x:now,r},...path.filter(p=>p.r>r&&p.r<r+h),{x:exact,r:r+h}];
   map(4,0,G.timePaths({
     series:[{path:plain,color:palette.base},{path,color:palette.guide}],
-    r,end:finish,current:[at(plain,r),now],
-    segment:[{x:now,r},...path.filter(p=>p.r>r&&p.r<r+h),{x:exact,r:r+h}],
-    trial:{x:euler,r:r+h}
+    r,end:finish,current:[at(plain,r),now],segment,trial:{x:euler,r:r+h}
   }));
-  map(4,1,sceneGrid()+axisLabels()+poly(plain.map(p=>position(p.x)),palette.base,1.7,'5 5',.62)+
-    poly(path.map(p=>position(p.x)),palette.guide,2,'',.38)+
-    poly(pathUntil(path,r).map(position),palette.guide,2.5)+
-    poly([anchor,...next,position(exact)],palette.guide,4)+
-    line(anchor,position(euler),palette.dpm,2.7,'5 4')+
-    line(position(euler),position(exact),palette.ref,1.6,'3 3')+
-    arrow(anchor,add(anchor,[displayScale*normal[0],-displayScale*normal[1]]),palette.waypoint)+
-    dot(anchor,4.5,palette.ref,'white')+dot(position(exact),5,palette.guide,'white')+
-    dot(position(euler),5,'white',palette.dpm));
-  results(4,[[t('At r → r+h','시각 r → r+h'),fmt(r)+' → '+fmt(r+h)],
-    [t('Actual Euler displacement error','Euler 한 스텝 실제 오차'),sci(norm(sub(euler,exact))),palette.dpm],
-    [t('Leading error ½h²‖ẍ‖','오차 선도항 ½h²‖ẍ‖'),sci(.5*h*h*norm(dyn.a))],
+  const center=[250,168], extent=Math.max(.04,norm(sub(exact,now)),norm(sub(euler,now)));
+  const gain=105/extent, project=p=>add(center,[(p[0]-now[0])*gain,(now[1]-p[1])*gain]);
+  const normalScale=Math.min(10,62/Math.max(.001,norm(normal)));
+  map(4,1,rect(0,0,500,320,'#f8fafb')+line([36,168],[464,168],'#d9e3e9')+
+    line([250,39],[250,291],'#d9e3e9')+
+    poly(segment.map(p=>project(p.x)),palette.guide,3.2)+
+    arrow(center,project(euler),palette.dpm,2.3,'5 4')+
+    line(project(euler),project(exact),palette.ref,1.8,'3 3')+
+    arrow(center,add(center,[normalScale*normal[0],-normalScale*normal[1]]),palette.waypoint)+
+    dot(center,4.5,palette.ref,'white')+dot(project(exact),5,palette.guide,'white')+
+    dot(project(euler),5,'white',palette.dpm)+
+    text(18,26,t('Local view · same r+h','선택 지점 확대 · 같은 도착 시각 r+h'))+
+    text(18,300,t('Zoom radius ','확대 반경 ')+fmt(extent,3)));
+  const profile=memo('bend-profile',[x,opts.conditions],()=>Array.from({length:57},(_,i)=>{
+    const time=i*.015;
+    return {r:time,...localEuler(path,time,opts)};
+  }));
+  drawBendProfile(profile,local,r,t);
+  results(4,[[t('Current interval','현재 시간 구간'),fmt(r)+' → '+fmt(r+h)],
+    [t('Measured Euler error','Euler 실제 오차'),sci(local.error),palette.dpm],
+    [t('Leading estimate ½h²‖ẍ‖','가속도로 추정한 오차'),sci(local.leading)],
     [t('Normal acceleration','수직 가속도'),fmt(norm(normal)),palette.waypoint]]);
   keys(4,[[t('Unguided path','기본 경로'),palette.base,'dashed'],[t('Refined guided path','정밀 유도 경로'),palette.guide],
-    [t('Euler tangent step','Euler 접선 한 스텝'),palette.dpm,'dashed'],[t('Normal acceleration','수직 가속도'),palette.waypoint]]);
+    [t('Euler step and measured error','Euler 스텝과 실제 오차'),palette.dpm],
+    [t('Leading error estimate','오차 선도항'),palette.muted,'dashed'],
+    [t('Normal acceleration','수직 가속도'),palette.waypoint]]);
 }
 function renderStep(s,t){
   const x=start(s), r=s.time, h=s.h, next=r+h, opts=options(s);
@@ -256,53 +293,102 @@ function renderStep(s,t){
   const points=methods.map((name,i)=>end(integrate(x,next,i===1?2:1,opts,name,r)));
   const ref=end(integrate(x,next,256,opts,'heun',r));
   const errors=points.map(p=>norm(sub(p,ref)));
-  const d=Math.max(.003,...[...points,second,ref].map(p=>norm(sub(p,x))));
-  const center=[230,164], gain=119/d, project=p=>add(center,[(p[0]-x[0])*gain,(x[1]-p[1])*gain]);
-  const trialP=project(trial), secondP=project(second);
-  map(5,0,sceneGrid()+arrow(center,trialP,palette.base,3)+arrow(trialP,secondP,palette.guide,2.8,'5 4')+
-    arrow(center,project(points[1]),palette.guide,3)+arrow(center,project(points[2]),palette.dpm,2.6)+
-    dot(center,4.5,palette.ref,'white')+dot(trialP,4.4,palette.base,'white')+
-    text(18,26,t('Start → Euler trial → second slope','출발점 → Euler 시험점 → 두 번째 기울기'))+
-    text(clamp(trialP[0]+10,16,462),clamp(trialP[1]-10,40,295),'hk₁',palette.base)+
-    text(clamp(secondP[0]+10,16,462),clamp(secondP[1]-9,40,295),'hk₂',palette.guide));
+  const selected=s.stepView, ratio=alpha(next)/alpha(r), scaledPoint=scale(x,ratio);
+  const intermediate=selected===1?[trial,second]:selected===2?[scaledPoint]:[];
+  const extent=Math.max(.003,...[...points,...intermediate,ref].map(p=>norm(sub(p,x))));
+  const center=[235,162], gain=107/extent;
+  const project=p=>add(center,[(p[0]-x[0])*gain,(x[1]-p[1])*gain]);
+  const landing=project(points[selected]), trialP=project(trial), secondP=project(second);
+  const color=solverColors[selected];
+  const label=(p,mark,ink=palette.muted)=>text(clamp(p[0]+8,24,443),clamp(p[1]-9,53,267),mark,ink);
+  let diagram=rect(0,0,500,320,'#f8fafb')+line([37,162],[463,162],'#e1e8ed')+
+    line([235,45],[235,278],'#e1e8ed')+text(18,26,names[selected],palette.ref);
+  if(selected===1){
+    diagram+=arrow(center,trialP,palette.base,2.5)+label(trialP,'hk₁',palette.base)+
+      arrow(trialP,secondP,palette.guide,2.5,'5 4')+label(secondP,'hk₂',palette.guide)+
+      line(landing,secondP,'#8795a0',1.4,'3 4')+dot(trialP,4,'white',palette.base)+
+      text(18,299,t('Heun advances by the average of the two slopes','두 기울기의 평균으로 한 스텝 이동'));
+  }else if(selected===2){
+    const intermediateP=project(scaledPoint);
+    diagram+=arrow(center,intermediateP,palette.muted,2.3,'5 4')+
+      arrow(intermediateP,landing,color,2.4,'5 4')+dot(intermediateP,4,'white',palette.muted)+
+      label(intermediateP,'α(r+h) / α(r) · x')+
+      text(18,299,t('Linear VP update, then a fixed-noise correction','VP 선형항을 먼저 계산하고 고정 잡음항을 보정'));
+  }else{
+    diagram+=label(trialP,'hk₁',palette.base)+
+      text(18,299,t('Continue along the initial slope for the full step','출발점의 기울기로 구간 전체를 이동'));
+  }
+  diagram+=arrow(center,landing,color,3)+(selected===1?label(landing,t('Average','평균 이동'),color):'')+
+    dot(center,4.5,palette.ref,'white')+dot(landing,4.7,color,'white');
+  map(5,0,diagram);
   const magnify=Math.max(1e-7,...errors)*1.18;
   const zoom=p=>[250+(p[0]-ref[0])*115/magnify,160-(p[1]-ref[1])*115/magnify];
   map(5,1,rect(0,0,500,320,'#f6f9fb')+line([112,160],[388,160],'#c5d2dc')+line([250,23],[250,294],'#c5d2dc')+
-    points.map((p,i)=>line(zoom(ref),zoom(p),solverColors[i],2)+dot(zoom(p),5,solverColors[i],'white')).join('')+
+    points.map((p,i)=>line(zoom(ref),zoom(p),solverColors[i],i===selected?3:1.6)+
+      dot(zoom(p),i===selected?6.3:4.3,solverColors[i],'white')).join('')+
     dot(zoom(ref),3,'white',palette.ref)+text(18,26,t('Center = refined endpoint','중앙 = 정밀 적분 끝점'))+
     text(18,298,t('Zoom radius ','확대 반경 ')+sci(magnify)));
   results(5,names.map((name,i)=>[name+' · '+(i===1?'2':'1')+' NFE',sci(errors[i]),solverColors[i]]));
-  keys(5,names.map((name,i)=>[name,solverColors[i]]));
+  keys(5,[...names.map((name,i)=>[name,solverColors[i]]),[t('Refined Heun endpoint','정밀 Heun 끝점'),palette.ref,'ring']]);
 }
 function errorStudy(s,starts,w){
   const opts=options(s,[guide(s.target,w)]);
-  const refs=starts.map(x=>end(integrate(x,finish,1536,opts,'heun')));
-  return methods.map(method=>budgets.map(n=>Math.sqrt(starts.reduce((sum,x,i)=>
-    sum+norm(sub(refs[i],end(integrate(x,finish,n,opts,method))))**2,0)/starts.length)));
+  const refs=starts.map(x=>integrate(x,finish,1536,opts,'heun'));
+  const table=methods.map(method=>budgets.map(n=>starts.map(x=>integrate(x,finish,n,opts,method))));
+  const endpointError=table.map(row=>row.map(paths=>rmsAt(paths,refs,finish)));
+  return {refs,table,endpointError};
+}
+function rmsAt(paths,refs,r){
+  const error=paths.reduce((sum,path,i)=>sum+norm(sub(at(path,r),at(refs[i],r)))**2,0);
+  return Math.sqrt(error/paths.length);
+}
+function drawErrorTimeline(study,j,t){
+  const timeline=Array.from({length:81},(_,i)=>finish*i/80);
+  const traces=study.table.map(row=>timeline.map(r=>rmsAt(row[j],study.refs,r)));
+  const limit=Math.max(.0001,...traces.flat());
+  const X=r=>65+406*r/finish, Y=v=>260-220*v/limit;
+  let markup=rect(0,0,500,320,'#f8fafb');
+  for(let i=0;i<=4;i++){
+    const v=i*limit/4, r=i*finish/4;
+    markup+=line([65,Y(v)],[471,Y(v)],'#dbe5eb')+
+      text(55,Y(v)+4,fmt(v,3),palette.muted,'end')+text(X(r),282,fmt(r),palette.muted,'middle');
+  }
+  markup+=text(17,23,t('Position RMSE','위치 RMSE'))+text(470,303,t('Generation time r','생성 시각 r'),palette.muted,'end');
+  traces.forEach((trace,i)=>{
+    markup+=poly(trace.map((e,k)=>[X(timeline[k]),Y(e)]),solverColors[i],2.3)+
+      dot([X(finish),Y(trace.at(-1))],4.5,solverColors[i],'white');
+  });
+  map(6,1,markup);
 }
 function renderBudget(s,t){
   const starts=sample(6,s,16);
   const plain=memo('error-baseline',s.seed,()=>errorStudy(s,starts,0));
   const current=s.weight===0?plain:memo('error-guided',[s.seed,s.target,s.weight],()=>errorStudy(s,starts,s.weight));
-  const log=x=>Math.log10(Math.max(x,1e-9)), logs=[...plain.flat(),...current.flat()].map(log);
+  const log=x=>Math.log10(Math.max(x,1e-9));
+  const logs=[...plain.endpointError.flat(),...current.endpointError.flat()].map(log);
   const lo=Math.floor(Math.min(...logs)),hi=Math.max(lo+1,Math.ceil(Math.max(...logs)));
   const X=n=>66+406*Math.log(n/budgets[0])/Math.log(budgets.at(-1)/budgets[0]);
   const Y=v=>262-219*(v-lo)/(hi-lo);
-  let plot=rect(0,0,500,320,'#f6f9fb');
+  let plot=rect(0,0,500,320,'#f8fafb');
   for(let y=lo;y<=hi;y++){
     plot+=line([66,Y(y)],[472,Y(y)],'#dbe5eb')+text(55,Y(y)+4,'1e'+y,palette.muted,'end');
   }
   for(const n of budgets)plot+=text(X(n),283,n,palette.muted,'middle');
   plot+=line([X(s.budget),38],[X(s.budget),262],'#8198a7',1,'4 4')+
-    text(17,23,t('RMS endpoint error','RMS 끝점 오차'))+text(472,307,'NFE',palette.muted,'end');
-  for(const [series,dash,width] of [[plain,'5 4',1.6],[current,'',2.6]]){
-    series.forEach((points,i)=>{plot+=poly(points.map((v,j)=>[X(budgets[j]),Y(log(v))]),solverColors[i],width,dash);});
-  }
+    text(17,23,t('Endpoint RMSE','끝점 RMSE'))+text(472,307,'NFE',palette.muted,'end');
+  if(s.weight!==0)plain.endpointError.forEach((points,i)=>{
+    plot+=poly(points.map((v,j)=>[X(budgets[j]),Y(log(v))]),solverColors[i],1.5,'5 4',.60);
+  });
+  current.endpointError.forEach((points,i)=>{
+    plot+=poly(points.map((v,j)=>[X(budgets[j]),Y(log(v))]),solverColors[i],2.5);
+  });
   const j=budgets.indexOf(s.budget);
-  current.forEach((p,i)=>{plot+=dot([X(s.budget),Y(log(p[j]))],4.3,solverColors[i],'white');});
+  current.endpointError.forEach((p,i)=>{plot+=dot([X(s.budget),Y(log(p[j]))],4.3,solverColors[i],'white');});
   map(6,0,plot);
-  results(6,names.map((name,i)=>[name+' · '+s.budget+' NFE',sci(current[i][j]),solverColors[i]]));
-  keys(6,[...names.map((name,i)=>[name,solverColors[i]]),[t('Unguided baseline ω = 0','기본 모형 ω = 0'),palette.ref,'dashed']]);
+  drawErrorTimeline(current,j,t);
+  results(6,names.map((name,i)=>[name+' · '+s.budget+' NFE',sci(current.endpointError[i][j]),solverColors[i]]));
+  keys(6,[...names.map((name,i)=>[name,solverColors[i]]),
+    ...(s.weight!==0?[[t('ω = 0, left plot','ω = 0 · 왼쪽 그래프'),palette.ref,'dashed']]:[])]);
 }
 function renderCrowd(s,t){
   const opts=[guide(s.target,s.weight),...(s.waypoint?[region(.92,.65)]:[])];
