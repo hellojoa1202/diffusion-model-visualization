@@ -243,3 +243,16 @@ footer ul { padding-left: 20px; }
 .method-cost, .shown-method { margin-left: 6px; color: var(--muted); font-size: 11px; font-weight: 400; }
 .shown-method { border-left: 1px solid var(--line); padding-left: 6px; }
 .lecture-source { margin-top: 10px !important; color: #5d6d79; font-size: 11px; }
+
+/* Extension: a coherent mathematical synthesis, not a decorative crowd simulation. */
+#s7 .extension-sequence{display:flex;flex-wrap:wrap;gap:12px 22px;margin:10px 0 19px;padding:13px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#s7 .extension-sequence span{font-size:12px;color:#506371;line-height:1.6;flex:1 1 205px}
+#s7 .extension-sequence b{color:#33728e;font-size:11px;margin-right:7px;font-variant-numeric:tabular-nums}
+#s7 .extension-analysis{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:18px}
+#s7 .extension-analysis figure{border-top:1px solid #e0e8ec;padding-top:12px;min-width:0}
+#s7 .extension-analysis figcaption{font-size:12px;font-weight:650;color:#344b5a;margin-bottom:9px}
+#s7 .extension-analysis svg{display:block;width:100%;height:auto;max-height:290px;background:#f8fafb}
+#s7 .figure-grid.pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#s7 .experiment-layout .visual{min-width:0}
+#s7 .figure-guide{line-height:1.85}
+@media(max-width:690px){#s7 .figure-grid.pair{grid-template-columns:minmax(0,1fr)}}
