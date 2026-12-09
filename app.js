@@ -1,6 +1,6 @@
-import './geometry3d.js?v=20261209-v4geom';
-import {statistics,guidanceTerms,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js?v=20261209-1718';
-import {labels,formulas,extraFormulas,figTitles,explanations,derivationSteps,summaries} from './content.js?v=20261209-1718';
+import './geometry3d.js?v=20261209-v4-rebuild2';
+import {statistics,guidanceTerms,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js?v=20261209-v4-rebuild2';
+import {labels,formulas,extraFormulas,figTitles,explanations,derivationSteps,summaries} from './content.js?v=20261209-v4-rebuild2';
 const ko=document.documentElement.lang==='ko';
 const T=(en,kr)=>ko?kr:en;
 document.documentElement.lang=ko?'ko':'en';
