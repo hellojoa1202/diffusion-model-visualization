@@ -153,30 +153,48 @@ function equation(value){
 function experimentMarkup([en,kr],i){
  const [quick,manual]=controls[i], [heading,first,second,details]=explanations[i];
  const button=playable.has(i)?'<button type="button" data-play aria-pressed="false">'+T('Play experiment','실험 재생')+'</button>':'';
- const guide=T('1. Change the controls or drag the marked probe. 2. Compare the figures from the same time and initial configuration. 3. Inspect the numerical readout, then connect the observation to the derivation below.',
- '1. 변수를 조절하거나 표시된 관측점을 옮긴다. 2. 동일한 시간과 초기 조건에서 두 시각화를 비교한다. 3. 정량적 결과를 확인하고 아래 수학적 유도와 연결한다.');
+ const instructions=[
+  ['Choose time t, then compare the same starting particle in both 3D plots; use the x-projection to inspect their same-time distributions.','시각 t를 선택하고 두 3D 그래프에서 같은 번호의 입자 경로를 비교한다. x축 투영으로 같은 시각의 분포도 확인한다.'],
+  ['Keep the probe fixed and switch the target. Observe which part of the score changes and how its direction relates to the classifier landscape.','관측점을 고정하고 표적 군집을 바꾼다. Score에서 어떤 항이 바뀌는지 Classifier Landscape와 연결해 확인한다.'],
+  ['Change strength ω and the onset time. Compare the theoretical tilted density to the cloud transported from the exact same initial samples.','강도 ω와 유도 시작 시점을 바꾼다. 순간 가중 밀도와 동일한 초기 입자가 실제로 이동한 표본을 비교한다.'],
+  ['Add an opposing class or waypoint. Observe the weighted vectors at the probe, then the displacement of the paired particle clouds.','반대 조건이나 경유지를 추가한다. 관측점의 가중 벡터를 살펴본 뒤 같은 출발점의 점구름 이동 차이를 확인한다.'],
+  ['Track one point in space–time. Compare its velocity, normal acceleration, spatial Jacobian and the leading Euler error term.','시공간에서 입자 하나를 추적한다. 속도, 수직 가속도, 공간 Jacobian 및 Euler 오차 선도항을 비교한다.'],
+  ['Set the same NFE, compare colored trajectories to the refined Heun reference, and inspect endpoint offsets in the enlarged panel.','동일한 NFE를 설정하고 Solver별 경로를 정밀 Heun 기준과 비교한다. 확대 패널에서 끝점 차이를 확인한다.'],
+  ['Choose a solver, click a strength–NFE cell, and compare the corresponding endpoint error curve.','Solver를 고르고 강도–NFE 칸을 선택한다. 해당 조건에서 적분기별 끝점 오차 곡선을 비교한다.'],
+  ['Choose destination and extra waypoint preferences, then inspect trajectory and endpoint errors at fixed NFE.','목적지 및 추가 경유지 조건을 고른 뒤 고정된 NFE에서 경로와 끝점 차이를 비교한다.']
+ ][i];
+ const subtext=T(...summaries[i]);
+ const derivation=derivationSteps[i].map((step,j)=>'<div class="derivation-step"><span class="derivation-step-number">'+String(j+1).padStart(2,'0')+'</span><p>'+T(...step)+'</p></div>').join('');
+ const math='<div class="equations">'+equation(formulas[i])+(extraFormulas[i]?equation(extraFormulas[i]):'')+'</div>';
+ const visuals='<div class="figure-visuals"><div class="demo-bar guided-controls">'+button+quick+'</div><div class="paired experiment-pair">'+diagram(i)+'</div>'+
+ (i===0?'<figure class="slice-projection"><figcaption class="graph-note">'+T('Same-time x projection: empirical marginals','같은 시각의 x축 투영: 경험 주변분포')+'</figcaption><canvas id="projection0" width="800" height="220"></canvas><p class="caption">'+T('Blue: unconditional · Red: guided · Dashed: exact unconditional marginal. Each point in the two plots has the same initial identity.','파랑: 무조건부 · 빨강: Guided · 점선: 무조건부의 해석적 주변분포. 양쪽의 점은 동일한 출발 입자에 대응한다.')+'</p></figure>':'')+
+ '<div id="legend'+i+'"></div><div class="readout" id="read'+i+'"></div></div>';
+ const explanation='<div class="figure-notes"><h3>'+T('What is this experiment testing?','이 실험에서 확인할 질문')+'</h3><p class="key-point">'+T(...heading)+'</p>'+
+ '<h3>'+T('How to read the figures','그림을 읽는 방법')+'</h3><p class="math-reading">'+T(...first)+'</p><p class="math-reading">'+T(...second)+'</p>'+
+ '<h3>'+T('The mathematical reason','수학적 이유')+'</h3><p class="math-reading">'+T(...details)+'</p>'+math+'</div>';
  return '<section id="s'+i+'" class="guided-figures narrative-experiment"><div class="section-heading"><span class="number">'+
-   (i===7?T('Extension','확장'):String(i+1)+'.')+'</span><div><h2>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+
-   '</h2><p class="experiment-question">'+T(...heading)+'</p></div></div>'+
-   '<div class="experiment-guide"><strong>'+T('How to investigate','실험 방법')+'</strong><p>'+guide+'</p></div>'+
-   '<div class="demo-bar guided-controls">'+button+quick+'</div>'+
-   '<div class="paired experiment-pair">'+diagram(i)+'</div><div id="legend'+i+'"></div>'+
-   '<div class="readout" id="read'+i+'"></div>'+
-   '<div class="experiment-discussion"><h3>'+T('What to observe','관찰할 현상')+'</h3><p>'+T(...first)+'</p><p>'+T(...second)+'</p></div>'+
-   '<div class="mathematical-derivation"><h3>'+T('Mathematical derivation','수학적 유도')+'</h3>'+
-   '<p class="math-reading">'+T(...details)+'</p>'+
-   '<div class="equations">'+equation(formulas[i])+(extraFormulas[i]?equation(extraFormulas[i]):'')+'</div>' + '<div class="derivation-steps">'+derivationSteps[i].map((step,j)=>'<div class="derivation-step"><span class="derivation-step-number">'+String(j+1).padStart(2,'0')+'</span><p>'+T(...step)+'</p></div>').join('')+'</div>' + 
-   '<p class="math-bridge">'+T('The terms above correspond to the field, samples, or errors measured in the interactive figures. The plots are numerical experiments; exact identities and numerical approximations are distinguished in the explanation.',
-   '위 식의 항들은 앞의 이동장, 입자 분포 또는 수치 오차에 대응한다. 시각화는 수치 실험이므로 정확한 수학적 항등식과 수치적 근사를 구분해 해석한다.')+'</p></div>'+
-   '<details class="demo-settings"><summary>'+T('Advanced parameters and implementation','추가 변수 및 구현 방법')+
-   '</summary><div class="control-callout"><div class="controls guided-controls">'+manual+'</div></div></details>'+
-   '</section>';
+ (i===7?T('Extension','확장'):String(i+1)+'.')+'</span><div><h2>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</h2>'+
+ '<p class="experiment-summary">'+subtext+'</p></div></div>'+
+ '<ol class="experiment-instructions"><li>'+T(...instructions)+'</li><li>'+T('Change the controls and check the quantitative readout rather than judging the picture alone.','변수를 조절하고 그림만이 아니라 정량적 결과도 함께 확인한다.')+'</li></ol>'+
+ '<div class="figure-layout">'+visuals+explanation+'</div>'+
+ '<div class="mathematical-derivation"><h3>'+T('Derivation & interpretation: step by step','수학적 유도와 해석: 단계별 연결')+'</h3>'+
+ '<div class="derivation-steps">'+derivation+'</div><p class="math-bridge">'+T('Use the same variables as in the interactive plots; an exact identity and a numerical approximation are not interchangeable.','위 시각화의 변수와 연결해 읽는다. 정확한 수학적 항등식과 수치 근사는 구분해야 한다.')+'</p></div>'+
+ '<details class="demo-settings"><summary>'+T('Advanced parameters & implementation','추가 변수 및 구현 방법')+'</summary><div class="control-callout"><div class="controls guided-controls">'+manual+'</div></div></details></section>';
 }
 
 $('#contents').innerHTML=labels.map(([en,kr],i)=>'<a href="#s'+i+'"><span class="index-number">'+(i===7?T('Extension','확장'):String(i+1))+ '</span><span>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</span></a>').join('');
-$('#main').innerHTML='<p class="eyebrow">'+T('DIFFUSION GEOMETRY','확산의 기하')+'</p><h1>'+title+'</h1><p class="intro">'+T('An analytic Gaussian mixture for Chapters 6–7. Follow how conditioning changes a vector, where the resulting flow carries a sample, and how accurately a solver computes that endpoint.','6–7장의 유도 생성과 수치 샘플링을 하나의 해석적 가우시안 혼합 모형에서 비교한다. 조건이 벡터를 바꾸고, 그 벡터가 경로를 바꾸며, 적분기가 도착점을 얼마나 정확히 계산하는지 살펴본다.')+'</p><ol class="roadmap">'+labels.slice(0,7).map(([en,kr],i)=>'<li><a href="#s'+i+'">'+T(en,kr)+'</a></li>').join('')+'</ol>'+
-labels.map(experimentMarkup).join('')+
-'<section class="course-references"><details class="reference-list"><summary>'+T('References and implementation','출처와 구현 방법')+'</summary><ul><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li><li>Lu et al. (2022), <a href="https://arxiv.org/abs/2206.00927">DPM-Solver</a></li><li>Ho &amp; Salimans (2022), <a href="https://arxiv.org/abs/2207.12598">Classifier-Free Diffusion Guidance</a></li></ul><p>'+T('Analytic toy model, seeded shared samples, and browser-side numerical integration. Codex assisted with implementation and verification.','해석적 장난감 모형, 시드가 고정된 초기 표본, 브라우저 내 수치 적분. 구현 및 검증에 Codex 활용.')+'</p></details></section>';
+$('#main').innerHTML='<p class="eyebrow">'+T('FROM CONDITION TO TRAJECTORY','조건에서 궤적까지')+'</p><h1>'+title+'</h1>'+
+ '<p class="intro">'+T('How does guidance reshape a diffusion model\'s vector field, and what does that mean for the numerical integration of its trajectories? This interactive study uses one analytically tractable Gaussian mixture to connect conditional scores, probability transport, trajectory geometry, and solver error.','Guidance는 Diffusion Model의 이동장을 어떻게 바꾸고, 변화한 이동장은 수치 적분에 어떤 영향을 줄까? 하나의 해석적 Gaussian Mixture를 통해 조건부 Score, 확률 수송, 궤적 기하, Solver 오차를 연속된 실험으로 연결한다.')+'</p>'+
+ '<div class="project-overview"><h2>'+T('What this project investigates','이 프로젝트에서 확인할 세 가지 질문')+'</h2>'+
+ '<div class="overview-grid">'+
+ '<article><span>01 · '+T('CONSTRUCTION','구성')+'</span><h3>'+T('Where does guidance come from?','조건은 어떻게 방향이 되는가?')+'</h3><p>'+T('Bayes\' rule turns a class preference into an extra score gradient. Compare the resulting flows using identical noise particles.','Bayes 정리를 통해 조건이 Score Gradient로 바뀌는 과정을 유도하고 동일한 Noise 입자의 이동 경로를 비교한다.')+'</p></article>'+
+ '<article><span>02 · '+T('MANIPULATION','변형')+'</span><h3>'+T('What changes as conditions grow stronger?','조건이 강하거나 충돌하면?')+'</h3><p>'+T('Study density reweighting, transported samples, and the vector geometry of competing preferences.','밀도 재가중, 실제 입자 수송, 조건 간 Gradient 충돌을 비교한다.')+'</p></article>'+
+ '<article><span>03 · '+T('NUMERICAL DYNAMICS','수치 동역학')+'</span><h3>'+T('How accurately can we follow the flow?','변형된 궤적을 얼마나 정확히 적분할까?')+'</h3><p>'+T('Connect acceleration and the Jacobian to local error, then compare Euler, Heun, and DPM-Solver at equal NFE.','가속도와 Jacobian을 국소 오차에 연결하고 동일 NFE에서 Euler, Heun, DPM-Solver를 비교한다.')+'</p></article>'+
+ '</div></div>'+
+ '<p class="model-disclosure">'+T('Method: exact 2D VP Gaussian mixture and class posterior; deterministic probability-flow ODE; seeded shared particles; browser-side integration. This is an analytic educational model, not a trained image generator.','실험 모형: 해석적 2D VP Gaussian Mixture와 Class Posterior, 결정론적 Probability Flow ODE, 고정된 초기 입자, 브라우저 수치 적분. 학습된 이미지 생성기가 아닌 수학적 교육용 모형이다.')+'</p>'+
+ '<h2 class="roadmap-heading">'+T('Experiment roadmap','실험 순서')+'</h2><ol class="roadmap">'+labels.slice(0,7).map(([en,kr],i)=>'<li><a href="#s'+i+'"><span>'+String(i+1).padStart(2,'0')+'</span>'+T(en,kr)+'</a></li>').join('')+'</ol>'+
+ labels.map(experimentMarkup).join('')+
+ '<section class="course-references"><details class="reference-list"><summary>'+T('References and implementation','출처와 구현 방법')+'</summary><ul><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li><li>Lu et al. (2022), <a href="https://arxiv.org/abs/2206.00927">DPM-Solver</a></li><li>Ho &amp; Salimans (2022), <a href="https://arxiv.org/abs/2207.12598">Classifier-Free Diffusion Guidance</a></li></ul><p>'+T('Analytic toy model, seeded shared samples, and browser-side numerical integration. Codex assisted with implementation and verification.','해석적 모형, 고정된 초기 표본, 브라우저 내 수치 적분. 구현 및 검증에 Codex 활용.')+'</p></details></section>';
 
 function config(state,{weight=state.weight,single=false}={}){
  const conditions=[{type:'component',target:state.target,weight}];
