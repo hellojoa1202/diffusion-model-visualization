@@ -15,7 +15,7 @@ const states=Array.from({length:8},(_,i)=>({
   r:i===5?end:.72, px:.38,py:.5,ix:-.12,iy:.22,budget:24,method:'heun',
   onset:0, additional:i===7?'waypoint':'none', extraWeight:1.4
 }));
-const playable=new Set([2,4,7]);
+const playable=new Set([0,1,2,3,4,5,6,7]);
 const termColors=['#ac5156','#327966'];
 const colors=['#3e7496','#ac5156','#987020','#327966'];
 const names=['Euler','Heun','DPM-Solver-1'];
@@ -153,16 +153,24 @@ function equation(value){
 function experimentMarkup([en,kr],i){
  const [quick,manual]=controls[i], [heading,first,second,details]=explanations[i];
  const button=playable.has(i)?'<button type="button" data-play aria-pressed="false">'+T('Play experiment','실험 재생')+'</button>':'';
- return '<section id="s'+i+'" class="guided-figures"><div class="section-heading"><span class="number">'+
+ const guide=T('1. Change the controls or drag the marked probe. 2. Compare the figures from the same time and initial configuration. 3. Inspect the numerical readout, then connect the observation to the derivation below.',
+ '1. 변수를 조절하거나 표시된 관측점을 옮긴다. 2. 동일한 시간과 초기 조건에서 두 시각화를 비교한다. 3. 정량적 결과를 확인하고 아래 수학적 유도와 연결한다.');
+ return '<section id="s'+i+'" class="guided-figures narrative-experiment"><div class="section-heading"><span class="number">'+
    (i===7?T('Extension','확장'):String(i+1)+'.')+'</span><div><h2>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+
-   '</h2></div></div><div class="figure-layout"><div class="figure-visuals"><div class="demo-bar guided-controls">'+button+quick+
-   '</div><div class="paired">'+diagram(i)+'</div><div id="legend'+i+'"></div><div class="readout" id="read'+i+'"></div>'+
-   '<details class="demo-settings"><summary>'+T('Controls and derivation','세부 조절과 수식 해설')+
-   '</summary><div class="control-callout"><div class="controls guided-controls">'+manual+
-   '</div></div><p class="math-reading derivation">'+T(...details)+'</p>'+(extraFormulas[i]?equation(extraFormulas[i]):'')+
-   '</details></div><div class="figure-notes"><h3>'+T(...heading)+'</h3><p class="key-point">'+T(...first)+
-   '</p><div class="equations">'+equation(formulas[i])+'</div><p class="math-reading">'+T(...second)+
-   '</p></div></div></section>';
+   '</h2><p class="experiment-question">'+T(...heading)+'</p></div></div>'+
+   '<div class="experiment-guide"><strong>'+T('How to investigate','실험 방법')+'</strong><p>'+guide+'</p></div>'+
+   '<div class="demo-bar guided-controls">'+button+quick+'</div>'+
+   '<div class="paired experiment-pair">'+diagram(i)+'</div><div id="legend'+i+'"></div>'+
+   '<div class="readout" id="read'+i+'"></div>'+
+   '<div class="experiment-discussion"><h3>'+T('What to observe','관찰할 현상')+'</h3><p>'+T(...first)+'</p><p>'+T(...second)+'</p></div>'+
+   '<div class="mathematical-derivation"><h3>'+T('Mathematical derivation','수학적 유도')+'</h3>'+
+   '<p class="math-reading">'+T(...details)+'</p>'+
+   '<div class="equations">'+equation(formulas[i])+(extraFormulas[i]?equation(extraFormulas[i]):'')+'</div>'+
+   '<p class="math-bridge">'+T('The terms above correspond to the field, samples, or errors measured in the interactive figures. The plots are numerical experiments; exact identities and numerical approximations are distinguished in the explanation.',
+   '위 식의 항들은 앞의 이동장, 입자 분포 또는 수치 오차에 대응한다. 시각화는 수치 실험이므로 정확한 수학적 항등식과 수치적 근사를 구분해 해석한다.')+'</p></div>'+
+   '<details class="demo-settings"><summary>'+T('Advanced parameters and implementation','추가 변수 및 구현 방법')+
+   '</summary><div class="control-callout"><div class="controls guided-controls">'+manual+'</div></div></details>'+
+   '</section>';
 }
 
 $('#contents').innerHTML=labels.map(([en,kr],i)=>'<a href="#s'+i+'"><span class="index-number">'+(i===7?T('Extension','확장'):String(i+1))+ '</span><span>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</span></a>').join('');
