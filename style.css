@@ -228,3 +228,18 @@ footer ul { padding-left: 20px; }
 }
 
 @media (max-width: 560px) { .error-profile .experiment-plot text { font-size: 19px; } }
+.study-intro { margin: 6px 0 12px; }
+.study-block { margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); }
+.study-block h4 { margin: 0 0 4px; color: var(--ink); font-size: 13px; line-height: 1.6; }
+.study-block .study-equation {
+  width: fit-content;
+  max-width: 100%;
+  color: #243c4c;
+  font: 16px/1.65 Cambria, Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.study-block .study-equation sub, .study-block .study-equation sup { font-size: 74%; }
+.study-block .study-equation + p:not(.study-equation) { margin-top: 6px; }
+.method-cost, .shown-method { margin-left: 6px; color: var(--muted); font-size: 11px; font-weight: 400; }
+.shown-method { border-left: 1px solid var(--line); padding-left: 6px; }
+.lecture-source { margin-top: 10px !important; color: #5d6d79; font-size: 11px; }

@@ -1,5 +1,5 @@
-import './geometry3d.js?v=guided-study-20261209';
-import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale, alpha, sigma } from './model.js?v=guided-study-20261209';
+import './geometry3d.js?v=guided-notes-20261209';
+import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale, alpha, sigma } from './model.js?v=guided-notes-20261209';
 
 export const finish=.985;
 export const budgets=[8,12,16,24,32,48,64,96];
@@ -390,40 +390,80 @@ function renderBudget(s,t){
   keys(6,[...names.map((name,i)=>[name,solverColors[i]]),
     ...(s.weight!==0?[[t('ω = 0, left plot','ω = 0 · 왼쪽 그래프'),palette.ref,'dashed']]:[])]);
 }
+const galleryX=[-2.07,2.07];
+const desk=[0,-.03];
+const galleryZones=galleryX.map(x=>({left:x-.70,right:x+.70,bottom:1.24,top:2.49}));
+const hallOutline=[
+  [-3.43,-2.18],[-.9,-2.18],[-.9,-2.62],[.9,-2.62],[.9,-2.18],[3.43,-2.18],
+  [3.43,1.63],[2.78,1.63],[2.78,2.51],[1.36,2.51],[1.36,1.63],
+  [-1.36,1.63],[-1.36,2.51],[-2.78,2.51],[-2.78,1.63],[-3.43,1.63]
+];
+function hallRect(left,bottom,right,top,fill,stroke){
+  const [x,y]=position([left,top]), [x2,y2]=position([right,bottom]);
+  return rect(x,y,x2-x,y2-y,fill,stroke);
+}
+function galleryCounts(points){
+  return galleryZones.map(zone=>points.filter(([x,y])=>
+    x>=zone.left&&x<=zone.right&&y>=zone.bottom&&y<=zone.top).length);
+}
 function renderCrowd(s,t){
-  const opts=[guide(s.target,s.weight),...(s.waypoint?[region(.92,.65)]:[])];
-  const starts=sample(7,s,38);
-  const ref=memo('crowd-reference',[s.seed,opts],()=>starts.map(x=>solve(x,s,opts,512)));
-  const paths=memo('crowd-approx',[s.seed,opts,s.budget,s.method],()=>starts.map(x=>solve(x,s,opts,s.budget,s.method)));
-  const r=s.time, colors=[palette.base,palette.guide];
-  let scene=rect(0,0,500,320,'#edf4f7')+rect(19,20,462,281,'#f9fbfc','#93a8b6');
-  const goals=statistics([0,0],finish,s).means;
-  goals.forEach((goal,i)=>{
-    const p=position(goal),selected=(s.target==='right')===Boolean(i);
-    scene+=rect(p[0]-27,p[1]-18,54,36,selected?'#f6dadd':'#e1ecf2',colors[Number(selected)])+
-      text(p[0],p[1]+4,i?t('Exit B','출구 B'):t('Exit A','출구 A'),palette.ref,'middle');
-  });
-  if(s.waypoint){
-    const p=position(waypoint);
-    scene+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="52" fill="#15766e0f" stroke="'+palette.waypoint+
-      '" stroke-dasharray="5 4"/>'+text(p[0],p[1]+4,t('Waypoint','경유 영역'),palette.waypoint,'middle');
+  const config={...s,centers:galleryX.map(x=>[x,2.10]),spread:.38};
+  const deskCondition={type:'region',center:desk,radius:.87,weight:.78,window:[.22,.82]};
+  const terms=[guide(s.target,s.weight),...(s.waypoint?[deskCondition]:[])];
+  const starts=memo('hall-start',s.seed,()=>startCloud(s,38).map(([x,y])=>
+    [clamp(.62*x,-1.19,1.19),clamp(-1.80+.19*y,-2.15,-1.44)]));
+  const ref=memo('crowd-reference',[s.seed,terms],()=>starts.map(x=>solve(x,config,terms,768)));
+  const paths=memo('crowd-approx',[s.seed,terms,s.budget,s.method],()=>starts.map(x=>solve(x,config,terms,s.budget,s.method)));
+  const r=s.time, current=paths.map(path=>at(path,r)), guidePoints=ref.map(path=>at(path,r));
+  const counts=galleryCounts(current), totals=galleryCounts(paths.map(end));
+  const remaining=starts.length-counts[0]-counts[1], deskActive=s.waypoint&&r>.22&&r<.82;
+  const chosen=s.target==='right'?1:0;
+  const selected=starts.reduce((best,p,i)=>norm(sub(p,[.27,-1.84]))<norm(sub(starts[best],[.27,-1.84]))?i:best,0);
+  let scene=rect(0,0,500,320,'#f8fafb')+
+    '<polygon points="'+hallOutline.map(position).map(coord).join(' ')+'" fill="#fff" stroke="#8294a0" stroke-width="1.3"/>'+
+    hallRect(-1.20,-2.14,1.20,-1.44,'#f0f3f5','none')+
+    hallRect(-.88,-2.60,.88,-2.20,'#eef3f6','none');
+  for(const horizontal of [-1.43,.92]){
+    scene+=line(position([-3.43,horizontal]),position([3.43,horizontal]),'#d7e0e6',1,'4 5');
   }
-  let error=0;
-  const current=paths.map((path,i)=>{
-    const p=at(path,r),q=at(ref[i],r);
-    error+=norm(sub(p,q));
-    scene+=poly(pathUntil(path,r).map(position),palette.base,i===0?2.8:.9,'',i===0?1:.26)+
-      dot(position(p),i===0?5:2.8,palette.base,'white',i===0?1:.8);
-    return p;
+  const [lowX,lowY]=position([-3.02,-1.82]);
+  scene+=text(lowX,lowY,t('Entrance lobby','입구 로비'),palette.ref);
+  scene+=text(72,117,t('Main hall','공용 홀'),palette.muted);
+  const [entryX,entryY]=position([0,-2.42]);
+  scene+=text(entryX,entryY+5,t('Entry','입구'),palette.muted,'middle');
+  galleryZones.forEach((zone,i)=>{
+    const x=galleryX[i], [px,py]=position([x,2.31]);
+    scene+=hallRect(zone.left,zone.bottom,zone.right,zone.top,i===chosen?'#eaf0f3':'#f4f6f7','#aebdc6')+
+      text(px,py,i?t('Gallery B','전시실 B'):t('Gallery A','전시실 A'),palette.ref,'middle')+
+      text(px,py+17,counts[i]+t(' inside','명 도착'),palette.muted,'middle');
   });
-  scene+=poly(pathUntil(ref[0],r).map(position),palette.guide,2.1,'5 4')+
-    line(position(current[0]),position(at(ref[0],r)),palette.ref,1.8,'3 3')+
-    dot(position(at(ref[0],r)),4.5,'white',palette.guide)+dot(position(starts[0]),4,'white',palette.ref);
+  const [deskX,deskY]=position(desk);
+  scene+=hallRect(-.15,-.13,.15,.09,'#e7ecef','#a9b8c1');
+  if(s.waypoint){
+    scene+='<circle cx="'+deskX+'" cy="'+fmt(deskY,1)+'" r="'+fmt(deskCondition.radius*57,1)+
+      '" fill="none" stroke="'+(deskActive?palette.waypoint:'#afbec7')+'" stroke-dasharray="4 4" stroke-width="1.2"/>';
+  }
+  scene+=text(80,151,t('Information desk','중앙 안내 지점'),palette.muted)+
+    line([192,147],[deskX-13,deskY-3],'#aebdc6');
+  for(let i=0;i<paths.length;i++){
+    scene+=poly(pathUntil(paths[i],r).map(position),palette.base,i===selected?2.8:.9,'',i===selected?1:.20)+
+      dot(position(current[i]),i===selected?5:2.35,palette.base,'white',i===selected?1:.80);
+  }
+  scene+=poly([current[selected],...paths[selected].filter(p=>p.r>r).map(p=>p.x)].map(position),palette.base,1.45,'3 4',.55)+
+    poly(pathUntil(ref[selected],r).map(position),palette.guide,2.15,'5 4')+
+    line(position(current[selected]),position(guidePoints[selected]),palette.ref,1.5,'3 3')+
+    dot(position(guidePoints[selected]),4.6,'white',palette.guide)+dot(position(starts[selected]),4,'white',palette.ref);
   map(7,0,scene);
+  const error=current.reduce((sum,x,i)=>sum+norm(sub(x,guidePoints[i])),0)/starts.length;
+  const count=n=>n+' / '+starts.length+t('','명');
   results(7,[[t('Generation time r','모의 이동 시각 r'),fmt(r,3)],
-    [t('Mean position gap from reference','기준 경로와의 평균 위치 차이'),sci(error/starts.length)],
-    [t('Final share on preferred exit side','선호 출구 쪽 최종 도착 비율'),percent(rate(paths.map(end),s).share),palette.guide]]);
-  keys(7,[[t('Selected solver','선택 적분기'),palette.base],[t('Reference for highlighted walker','강조한 보행자의 기준 경로'),palette.guide,'dashed']]);
+    [t('Outside arrival zones now','현재 두 도착 구역 밖'),count(remaining)],
+    [t('Final arrivals A / B','최종 도착 A / B'),totals.join(' / ')+t(' visitors','명')],
+    [t('Mean gap from reference','정밀 기준과 평균 위치 차이'),sci(error)]]);
+  keys(7,[[t('Selected solver','선택 적분기의 경로'),palette.base],
+    [t('Highlighted visitor’s remaining route','강조 관람객의 남은 경로'),palette.base,'dashed'],
+    [t('Reference for the marked visitor','강조 관람객의 정밀 경로'),palette.guide,'dashed'],
+    [t('Entrance position of that visitor','강조 관람객의 출발점'),palette.ref,'ring']]);
 }
 const renderers=[renderPaths,renderScore,renderTiming,renderConditions,renderBend,renderStep,renderBudget,renderCrowd];
 export const render=(i,s,t)=>renderers[i](s,t);

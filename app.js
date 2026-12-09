@@ -1,12 +1,13 @@
-import { chapters, title } from './content.js?v=guided-study-20261209';
-import { render, budgets, finish, names, timeFloor, bendPoint } from './plots.js?v=guided-study-20261209';
+import { lectureNotes } from './lecture-notes.js?v=guided-notes-20261209';
+import { chapters, title } from './content.js?v=guided-notes-20261209';
+import { render, budgets, finish, names, timeFloor, bendPoint } from './plots.js?v=guided-notes-20261209';
 
 const ko=document.documentElement.lang==='ko';
 const t=(en,kr)=>ko?kr:en;
 const $=selector=>document.querySelector(selector);
 const state=chapters.map((_,i)=>({
   count:2,gap:1.9,spread:.44,seed:91,target:'right',
-  weight:i===2?.6:1.6,time:i===0?.82:i===7?.58:i===5?.54:.69, onset:.82,
+  weight:i===2?.6:i===7?.18:1.6,time:i===0?.82:i===7?.965:i===5?.54:.69, onset:.82,
   x:i===0?-.5:i===4?.12:-.17, y:i===0?.78:i===4?.85:.46,
   conditionCount:2, radius:.92, waypointWeight:.65, leftWeight:1.2, waypoint:true,
   h:.22,budget:24,method:'heun',stepView:1
@@ -14,7 +15,7 @@ const state=chapters.map((_,i)=>({
 const playable=new Set([0,7]);
 const digit=i=>i===7?t('Extension','확장'):String(i+1).padStart(2,'0');
 const targets=[['right','Right cluster','오른쪽 군집'],['left','Left cluster','왼쪽 군집']];
-const exits=[['right','Right exit','오른쪽 출구'],['left','Left exit','왼쪽 출구']];
+const destinations=[['right','Gallery B','전시실 B'],['left','Gallery A','전시실 A']];
 const field=(label,input)=>'<label class="field"><span>'+label+'</span>'+input+'</label>';
 const range=(key,en,kr,min,max,step)=>field(t(en,kr)+'<output data-value="'+key+'"></output>',
  '<input type="range" data-key="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'">');
@@ -36,8 +37,8 @@ function primaryControls(i) {
     case 4: return time('Point on path r','경로의 관측 시각 r',0,.84)+weight();
     case 5: return range('h','Step length h','한 스텝 간격 h',.03,.36,.01)+time('Step start r','한 스텝 시작 시각 r',0,.84);
     case 6: return weight()+budget();
-    case 7: return select('target','Preferred exit','선호 출구',exits)+
-      '<label class="check-field"><input type="checkbox" data-key="waypoint"> '+t('Waypoint','경유 조건')+'</label>'+
+    case 7: return select('target','Preferred destination','선호 관람 구역',destinations)+
+      '<label class="check-field"><input type="checkbox" data-key="waypoint"> '+t('Stop by the information desk','안내 지점 경유')+'</label>'+
       budget()+select('method','Solver','적분기',names.map((name,j)=>[['euler','heun','dpm'][j],name,name]));
   }
 }
@@ -72,7 +73,8 @@ const leftFig={
   2:['Guidance from the start','처음부터 유도'],
   3:['Vector addition at the probe','관측점에서의 벡터 합성'],
   5:['Step construction','적분기별 한 스텝의 계산'],
-  6:['Final error versus evaluation budget','총 속도장 평가 횟수와 최종 오차']
+  6:['Final error versus evaluation budget','총 속도장 평가 횟수와 최종 오차'],
+  7:['Exhibition hall floor plan and guided routes','전시장 평면도와 안내 경로']
 };
 const formula=(markup,i)=>i===2
   ? 'p̃ᵣ(x) ∝ pᵣ(x) p(c | x,r)<sup>ω</sup>'
@@ -89,13 +91,22 @@ function figure(i,j,label) {
    '" id="plot-'+i+'-'+j+'" viewBox="0 0 500 '+(threeD?350:320)+'" role="img" aria-label="'+label+hint+'"'+
    (interactive?' data-map="'+(space?'floor':'plane')+'"':'')+'></svg></figure>';
 }
-function settings(chapter,i) {
-  const controls=advancedControls(i);
-  return '<details class="demo-settings"><summary>'+
-    (controls?t('Controls and derivation','세부 조절과 수식 해설'):t('Derivation','수식 해설'))+'</summary>'+
+function explanationBlock(block) {
+  const math=(block.equations??[]).map(formula=>'<p class="study-equation" dir="ltr">'+formula+'</p>').join('');
+  const method=Number.isInteger(block.method);
+  return '<section class="study-block"'+(method?' data-method-explanation="'+block.method+'"':'')+
+    '><h4>'+t(...block.title)+(method?' <span class="method-cost">'+t(...block.cost)+'</span>'+
+    ' <span class="shown-method" hidden>'+t('Shown above','현재 그림')+'</span>':'')+
+    '</h4>'+math+'<p>'+t(...block.text)+'</p></section>';
+}
+function settings(i) {
+  const controls=advancedControls(i), notes=lectureNotes[i];
+  return '<details class="demo-settings"><summary>'+t('Controls and explanation','세부 조절 및 설명')+'</summary>'+
     (controls?'<div class="control-callout"><h3>'+t('Individual controls','세부 조절')+
       '</h3><div class="toolbar controls">'+controls+'</div></div>':'')+
-    '<div class="derivation"><h3>'+t('Derivation','수식 해설')+'</h3><p>'+t(...chapter.detail)+'</p></div></details>';
+    '<div class="derivation"><h3>'+t('Equations and methods','수식 및 방법 설명')+'</h3>'+
+    (notes.intro?'<p class="study-intro">'+t(...notes.intro)+'</p>':'')+
+    notes.blocks.map(explanationBlock).join('')+'<p class="lecture-source">'+t(...notes.source)+'</p></div></details>';
 }
 const stepViews=()=>'<div class="step-views" role="group" aria-label="'+t('Method drawn in the left plot','왼쪽 그림에 표시할 적분기')+'">'+
   names.map((name,i)=>'<button type="button" data-step-view="'+i+'" aria-pressed="false">'+name+'</button>').join('')+'</div>';
@@ -114,7 +125,7 @@ function section(chapter,i) {
    '<div class="experiment-layout"><div class="visual"><div class="figure-grid'+(paired?' pair':'')+'">'+
    figure(i,0,t(...(leftFig[i]??chapter.plot)))+(paired?figure(i,1,t(...secondFig[i])):'')+'</div>'+profile+
    '<div class="result" id="result-'+i+'"></div><div class="figure-guide"><p>'+t(...chapter.guide)+'</p>'+next+'</div>'+
-   settings(chapter,i)+'</div>'+
+   settings(i)+'</div>'+
    '<div class="explanation"><h3>'+t('Reading the figure','그림을 읽는 기준')+'</h3><div class="formula" dir="ltr">'+
    formula(chapter.formula,i)+'</div><p>'+t(...chapter.note)+'</p><div class="plot-key" id="key-'+i+'"></div></div></div></section>';
 }
@@ -133,7 +144,10 @@ $('#main').innerHTML='<div class="opening"><h1>'+t(...title)+'</h1><p class="int
  '<footer><details class="demo-settings"><summary>'+t('References and implementation','출처와 구현 방법')+
  '</summary><ul><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li>'+
  '<li>Song et al. (2021), <a href="https://arxiv.org/abs/2011.13456">Score-Based Generative Modeling through Stochastic Differential Equations</a></li>'+
- '<li>Lu et al. (2022), <a href="https://arxiv.org/abs/2206.00927">DPM-Solver</a></li></ul><p>'+
+ '<li>Lecture A — Ordinary and Stochastic Differential Equations</li>'+
+ '<li>Lu et al. (2022), <a href="https://arxiv.org/abs/2206.00927">DPM-Solver</a></li>'+
+ '<li>'+t('Course visualization example','수업에서 제공한 시각화 예시')+
+ ' · <a href="https://the-principles-of-diffusion-models.github.io/#/blog">Tracing the Principles Behind Modern Diffusion Models</a></li></ul><p>'+
  t('Analytic mixture and posteriors, seeded noise samples, browser-side numerical integration. Codex assisted with implementation and verification.',
  '해석적 혼합분포와 사후확률, 고정 시드 초기 표본, 브라우저 내 수치 적분. 구현과 검증에 Codex 활용.')+
  '</p></details></footer>';
@@ -191,6 +205,9 @@ function update(i) {
   for(const label of section.querySelectorAll('[data-value]'))label.value=current[label.dataset.value].toFixed(2);
   for(const button of section.querySelectorAll('[data-step-view]')){
     button.setAttribute('aria-pressed',String(Number(button.dataset.stepView)===current.stepView));
+  }
+  for(const item of section.querySelectorAll('[data-method-explanation]')){
+    item.querySelector('.shown-method').hidden=Number(item.dataset.methodExplanation)!==current.stepView;
   }
   for(const button of section.querySelectorAll('[data-count]')){
     button.setAttribute('aria-pressed',String(Number(button.dataset.count)===current.conditionCount));

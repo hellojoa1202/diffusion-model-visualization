@@ -14,8 +14,9 @@ export function componentIndex(target, count) {
 export function statistics(x,r,c) {
   const a=alpha(r);
   const variance=sigma(r)**2+(a*c.spread)**2;
-  const means=Array.from({length:c.count},(_,i)=>
-    [a*c.gap*(2*i/(c.count-1)-1),a*(i%2===0 ? -.32 : .32)]);
+  const centers=c.centers??Array.from({length:c.count},(_,i)=>
+    [c.gap*(2*i/(c.count-1)-1),i%2===0 ? -.32 : .32]);
+  const means=centers.map(center=>scale(center,a));
   const scores=means.map(m=>scale(sub(m,x),1/variance));
   const log=means.map(m=>-(norm(sub(x,m))**2)/2/variance);
   const max=Math.max(...log), weights=log.map(v=>Math.exp(v-max));
@@ -45,7 +46,13 @@ export function guidanceTerms(x,r,c,m=statistics(x,r,c)) {
       gradient=sub(m.scores[index],m.score);
       logProbability=m.logProbabilities[index];
     }
-    return {...condition,gradient,logProbability,vector:scale(gradient,condition.weight)};
+    let strength=condition.weight;
+    if(condition.window){
+      const [start,end]=condition.window;
+      const progress=(r-start)/(end-start);
+      strength*=progress>0&&progress<1?Math.sin(Math.PI*progress)**2:0;
+    }
+    return {...condition,gradient,logProbability,vector:scale(gradient,strength)};
   });
 }
 
