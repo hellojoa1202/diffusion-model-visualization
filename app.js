@@ -118,13 +118,13 @@ function section(chapter,i) {
   const profile=i===4?'<figure class="error-profile"><figcaption>'+t('Local error at each start time','출발 시각별 Euler 한 스텝 오차')+
     '</figcaption><svg class="experiment-plot" id="plot-4-2" viewBox="0 0 700 170" role="img" aria-label="'+
     t('Euler local error along the path','경로를 따라 본 Euler의 한 스텝 오차')+'"></svg></figure>':'';
-  const synthesis=i===7?'<div class="extension-analysis"><figure><figcaption>'+t('Condition effect versus numerical error across generation time','생성 시각별 조건 추가 효과와 수치 오차')+'</figcaption><svg id="plot-7-2" class="experiment-plot" viewBox="0 0 800 270" role="img"></svg></figure><figure><figcaption>'+t('Target-class fraction: class-only vs combined flow','표적 군집 비율: 단일 조건과 결합 조건의 비교')+'</figcaption><svg id="plot-7-3" class="experiment-plot" viewBox="0 0 800 270" role="img"></svg></figure></div>':'';
+  const synthesis=i===7?'<div class="extension-analysis"><figure><figcaption>'+t('Condition effect versus numerical error across generation time','생성 시각별 조건 추가 효과와 수치 오차')+'</figcaption><svg id="plot-7-2" class="experiment-plot" viewBox="0 0 800 270" role="img"></svg></figure><figure><figcaption>'+t('Sample spread: class-only vs combined flow','표본 산포: 단일 조건과 결합 조건의 비교')+'</figcaption><svg id="plot-7-3" class="experiment-plot" viewBox="0 0 800 270" role="img"></svg></figure></div>':'';
   const next=i===4?'<button class="continue-study" type="button" data-compare-step>'+
     t('Compare this step in §6 →','이 지점의 한 스텝을 6번에서 비교 →')+'</button>':'';
   return '<section class="experiment" id="s'+i+'"><div class="section-heading"><span class="chapter-number">'+digit(i)+
    '</span><div><h2>'+t(...chapter.name)+'</h2><p class="chapter-purpose">'+t(...chapter.purpose)+'</p></div></div>'+
    '<div class="toolbar">'+play+primary+'</div>'+(i===3?conditionSettings():i===5?stepViews():'')+
-   '<div class="experiment-layout"><div class="visual"><div class="figure-grid'+(paired?' pair':'')+'">'+
+   (i===7?'<div class="extension-sequence"><span><b>01</b> '+t('Combine gradients','Gradient 결합')+'</span><span><b>02</b> '+t('Transport the same ensemble','동일 표본 수송')+'</span><span><b>03</b> '+t('Separate condition effects from solver errors','조건 효과와 수치 오차 구분')+'</span></div>':'')+'<div class="experiment-layout"><div class="visual"><div class="figure-grid'+(paired?' pair':'')+'">'+
    figure(i,0,t(...(leftFig[i]??chapter.plot)))+(paired?figure(i,1,t(...secondFig[i])):'')+'</div>'+profile+synthesis+
    '<div class="result" id="result-'+i+'"></div><div class="figure-guide"><p>'+t(...chapter.guide)+'</p>'+next+'</div>'+
    settings(i)+'</div>'+
