@@ -1,5 +1,5 @@
 import {statistics,guidanceTerms,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js';
-import {labels,formulas,extraFormulas,figTitles,explanations,derivationSteps} from './content.js';
+import {labels,formulas,extraFormulas,figTitles,explanations,derivationSteps,summaries} from './content.js';
 const ko=document.documentElement.lang==='ko';
 const T=(en,kr)=>ko?kr:en;
 document.documentElement.lang=ko?'ko':'en';
