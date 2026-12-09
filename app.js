@@ -1,3 +1,4 @@
+import './geometry3d.js?v=20261209-v4geom';
 import {statistics,guidanceTerms,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js?v=20261209-1718';
 import {labels,formulas,extraFormulas,figTitles,explanations,derivationSteps,summaries} from './content.js?v=20261209-1718';
 const ko=document.documentElement.lang==='ko';
@@ -13,7 +14,8 @@ const weights=[0,1,2,3,4,5,6];
 const states=Array.from({length:8},(_,i)=>({
   count:2,gap:1.9,spread:.44,weight:2.4,target:'right',seed:91,
   r:i===5?end:.72, px:.38,py:.5,ix:-.12,iy:.22,budget:24,method:'heun',
-  onset:0, additional:i===7?'waypoint':'none', extraWeight:1.4
+  onset:0, additional:i===7?'waypoint':'none', extraWeight:1.4,
+  cameraYaw:35,cameraTilt:25,selected:0,backgroundCount:24
 }));
 const playable=new Set([0,2,4,7]);
 const termColors=['#ac5156','#327966'];
@@ -150,6 +152,8 @@ function select(key,en,kr,opts){
 }
 const numberOptions=values=>values.map(n=>[n,n,n]);
 const time=()=>slider('r','Time','시각',0,end,.005);
+const cameraControls=()=>slider('cameraYaw','Camera rotation','카메라 회전',-180,180,1)+slider('cameraTilt','Camera elevation','카메라 높이',10,65,1);
+const pathControls=()=>slider('selected','Tracked particle','선택 입자',0,191,1)+select('backgroundCount','Background paths','배경 경로',[[12,'12','12'],[24,'24','24'],[48,'48','48'],[96,'96','96']]);
 const weight=()=>slider('weight','Guidance ω','유도 강도 ω',0,6,.2);
 const targetOptions=[['right','Right','오른쪽'],['left','Left','왼쪽']];
 const condition=()=>select('target','Target cluster','표적 군집',targetOptions);
@@ -164,7 +168,7 @@ const initial=()=>slider('ix','Initial x','출발 x',-3,3,.05)+slider('iy','Init
 const observation=()=>slider('px','Probe x','관측 x',-3,3,.05)+slider('py','Probe y','관측 y',-3,3,.05);
 const modelControls=()=>slider('gap','Mean separation','군집 간격',.7,2.4,.1)+slider('spread','Cluster width','군집의 폭',.24,.85,.01);
 const controls=[
- [time(),modelControls()+observation()+initial()],
+ [time()+slider('selected','Particle #','선택 입자 #',0,191,1),cameraControls()+pathControls()+condition()+weight()+modelControls()+sample()],
  [condition()+weight(),time()+observation()],
  [weight()+condition(),time()+slider('onset','Guidance onset','유도 시작 시각',0,.95,.025)+sample()],
  [extra(),condition()+weight()+extraWeight()+observation()+time()],
@@ -175,7 +179,7 @@ const controls=[
 ];
 
 const legend=items=>'<div class="legend">'+items.map(([name,color])=>'<span><i style="background:'+color+'"></i>'+name+'</span>').join('')+'</div>';
-const diagram=(i)=>figTitles[i].map(([e,k],j)=>'<figure><figcaption class="graph-note">'+T(e,k)+'</figcaption><canvas id="p'+i+j+'" width="400" height="300" '+(j===1&&i<2||i===3&&j===0?'data-point="probe"':i===4&&j===0?'data-point="start"':i===6&&j===0?'data-point="budget"':'')+' role="img" aria-label="'+T(e,k)+'"></canvas></figure>').join('');
+const diagram=(i)=>figTitles[i].map(([e,k],j)=>'<figure><figcaption class="graph-note">'+T(e,k)+'</figcaption>'+(i===0?'<svg id="p'+i+j+'" class="space-svg" viewBox="0 0 460 390" role="img" aria-label="'+T(e,k)+'"></svg>':(i===1&&j===0||i===2&&j===0)?'<svg id="p'+i+j+'" class="surface-svg" viewBox="0 0 900 360" role="img" aria-label="'+T(e,k)+'"></svg>':'<canvas id="p'+i+j+'" width="400" height="300" '+(j===1&&i<2||i===3&&j===0?'data-point="probe"':i===4&&j===0?'data-point="start"':i===6&&j===0?'data-point="budget"':'')+' role="img" aria-label="'+T(e,k)+'"></canvas>')+'</figure>').join('');
 function equation(value){
  return '<div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML">'+value+'</math></div>';
 }
@@ -362,17 +366,30 @@ function drawMarginalProjection(state,plainPaths,guidedPaths){
  text(ctx,'x',770,207,'#688091');
 }
 function renderParticleTimeSection(i,state){
+ const G=globalThis.LightGeometry3D;
+ if(!G)throw Error('3D renderer failed to load');
  const opts=config(state),un=baseline(state);
- const samples=draws(i,state).slice(0,90);
- const pathsU=cached('spaceU'+i,key(un),()=>samples.map(x=>trajectory(x,un,'heun',96)));
- const pathsG=cached('spaceG'+i,key(opts),()=>samples.map(x=>trajectory(x,opts,'heun',96)));
- for(const [j,paths,col] of [[0,pathsU,'#3e7496'],[1,pathsG,'#ac5156']]){
-   const canvas=plot(''+i+j);
-   spaceTrails(canvas,paths,state.r,{color:col});
+ const samples=draws(i,state).slice(0,192);
+ const nfe=96;
+ const pathsU=cached('svg-spaceU'+i,key(un),()=>samples.map(x=>trajectory(x,un,'heun',nfe)));
+ const pathsG=cached('svg-spaceG'+i,key(opts),()=>samples.map(x=>trajectory(x,opts,'heun',nfe)));
+ const idx=Math.max(0,Math.min(nfe/2,Math.round(state.r/end*(nfe/2))));
+ const activeTime=idx/(nfe/2)*end;
+ const selected=Math.max(0,Math.min(samples.length-1,Math.round(state.selected)));
+ const density=(x,r)=>Math.exp(statistics(x,r,state).logP);
+ const contourLines=G.contours(density,activeTime,3.2,36);
+ for(const [j,histories,color] of [[0,pathsU,'#73b9df'],[1,pathsG,'#ae4c54']]){
+  const frame={index:idx,time:activeTime,points:histories.map(path=>path[idx].x)};
+  $('#p'+i+j).innerHTML=G.spacetime({
+    paths:histories.map(path=>path.map(q=>q.x)),frame,bound:3.2,
+    yaw:state.cameraYaw,tilt:state.cameraTilt,count:state.backgroundCount,
+    selected,color,density,contourLines,timeInk:'#26734e'
+  });
  }
  drawMarginalProjection(state,pathsU,pathsG);
- const target=paths=>cloudAt(paths,state.r).filter(x=>statistics(x,state.r,state).logClass>-Math.log(2)).length/paths.length;
- read(i,T('Unconditional target fraction','무조건부 표적 비율')+' '+f(target(pathsU)*100,1)+'% · '+T('Guided target fraction','Guidance 적용 표적 비율')+' '+f(target(pathsG)*100,1)+'% · ω '+f(state.weight,1));
+ const target=histories=>cloudAt(histories,activeTime).filter(x=>statistics(x,activeTime,state).logClass>-Math.log(2)).length/histories.length;
+ const pU=atTime(pathsU[selected],activeTime).x,pG=atTime(pathsG[selected],activeTime).x;
+ read(i,'t = '+f(activeTime,3)+' · #'+(selected+1)+' · '+T('baseline target','기본 표적 비율')+' '+f(target(pathsU)*100,1)+'% · '+T('guided target','유도 표적 비율')+' '+f(target(pathsG)*100,1)+'% · '+T('tracked distance','선택 입자 간 거리')+' '+f(norm(sub(pU,pG)),3));
 }
 function renderBaseline(state){
  renderParticleTimeSection(0,state);
@@ -381,11 +398,8 @@ function renderBaseline(state){
 function renderGeometry(state){
  const pos=probe(state), r=state.r;
  const m=statistics(pos,r,state), g=scale(m.guide,state.weight), sum=add(m.score,g);
- const classifier=plot('10');
  const probability=x=>Math.exp(statistics(x,r,state).logClass);
- densitySurface(classifier,probability,{peak:1,height:108});
- text(classifier,'p(c | x,t) = '+f(Math.exp(m.logClass),2),16,20);
- text(classifier,T('3D probability landscape','3D 확률 지형'),16,36);
+ $('#p10').innerHTML=globalThis.LightGeometry3D.surface({density:([x,y])=>probability([x,y]),t:r,bound:2.8,maxDensity:1,n:42,yaw:35,tilt:25,verticalLabel:'p(c | x,t)',color:'#639bb9'});
  const ctx=plot('11');axes(ctx);
  const anchor=flat(pos), maxIncrement=scale(m.guide,6), gain=vectorGain(m.score,maxIncrement,add(m.score,maxIncrement));
  const corner=arrow(ctx,anchor,m.score,colors[0],gain);
@@ -424,16 +438,13 @@ function renderDensity(state){
  const plain=cached('plain-cloud',key(un),()=>samples.map(x=>trajectory(x,un,'heun',64)));
  const guided=cached('guided-cloud',key(opts)+state.onset,()=>samples.map(x=>switchedPath(x,state)));
  const points=cloudAt(guided,r);
- const density=tiltedDensity(state), left=plot('20');
+ const density=tiltedDensity(state);
  const peak=Math.max(.35,...statistics([0,0],r,state).means.map(density.density));
- densitySurface(left,density.density,{peak,height:103});
- text(left,T('normalized density','정규화 밀도'),12,20);
+ $('#p20').innerHTML=globalThis.LightGeometry3D.surface({density:(x)=>density.density(x),t:r,bound:2.8,maxDensity:peak,n:42,yaw:35,tilt:25,verticalLabel:T('tilted density','가중 밀도'),color:'#639bb9'});
  const right=plot('21');
  cloud(right,points,state);
  const classifier=x=>Math.exp(statistics(x,r,state).logClass);
- for(const ctx of [left,right]){
-   ctx.setLineDash([4,4]);contours(ctx,classifier,[.5],'#526a7d');ctx.setLineDash([]);
- }
+ right.setLineDash([4,4]);contours(right,classifier,[.5],'#526a7d');right.setLineDash([]);
  const measure=data=>{
    const center=mean(data);
    const share=data.filter(x=>statistics(x,r,state).logClass>-Math.log(2)).length/data.length;
