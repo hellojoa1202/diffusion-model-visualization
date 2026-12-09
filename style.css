@@ -349,3 +349,9 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
   .narrative-experiment .experiment-question { font-size: 13px; }
   .narrative-experiment .mathematical-derivation .equation { overflow-x: auto; }
 }
+
+.narrative-experiment .derivation-steps { margin-top: 10px; }
+.narrative-experiment .derivation-step { display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 9px; border-top: 1px solid #e9eff3; padding: 13px 4px; }
+.narrative-experiment .derivation-step-number { color: #4b87a6; font-size: 11px; font-variant-numeric: tabular-nums; padding-top: 3px; }
+.narrative-experiment .derivation-step p { font-size: 13px; color: #475c69; line-height: 1.95; }
+.narrative-experiment .experiment-pair canvas { background: #fff; }
