@@ -168,3 +168,38 @@ export const derivationSteps=[
   '독립 보행자에 적용하면 목적지 선호는 경로를 바꾸고 경유지 선호는 조건과 경쟁하며 NFE는 적분 정확도를 바꾼다.']
  ]
 ];
+
+export const summaries=[
+  [
+    "Take identical noise particles and guide them toward a selected component. Compare 3D space–time paths and same-time x-marginals.",
+    "동일한 초기 Noise 입자에 조건을 적용하여 3D 시공간 이동 경로와 같은 시각의 x축 주변분포를 비교한다."
+  ],
+  [
+    "Use Bayes’ rule to connect the classifier gradient to the difference of conditional and unconditional scores.",
+    "Bayes 정리를 이용해 Classifier Gradient와 조건부·무조건부 Score 차이 사이의 관계를 확인한다."
+  ],
+  [
+    "Contrast the density tilted at one time with samples actually transported by guided dynamics.",
+    "특정 시각의 가중 밀도와 Guided ODE로 실제 수송된 표본의 분포를 구분하고 비교한다."
+  ],
+  [
+    "Add an opposing class or waypoint condition and inspect the weighted gradient sum and particle shifts.",
+    "반대 군집 또는 경유지 조건을 추가하여 Gradient의 합성과 입자 이동의 변화를 관찰한다."
+  ],
+  [
+    "Connect the geometric bending of guided trajectories with acceleration, Jacobian, and numerical truncation error.",
+    "Guidance가 만든 경로의 굽음과 가속도, Jacobian, 수치 절단 오차를 수학적으로 연결한다."
+  ],
+  [
+    "Compare Euler, Heun, and DPM-Solver-1 under equal field-evaluation budgets against a refined trajectory.",
+    "동일한 NFE 예산에서 Euler, Heun, DPM-Solver-1의 계산 경로를 정밀 기준해와 비교한다."
+  ],
+  [
+    "Test how guidance strength and evaluation budget jointly affect numerical endpoint errors.",
+    "Guidance 강도와 NFE가 끝점 수치 오차에 미치는 영향을 함께 분석한다."
+  ],
+  [
+    "Use independent guided walkers as a concise analogy for the mathematical flow.",
+    "독립 보행자의 이동을 활용해 조건에 따라 변형되는 수학적 이동장을 직관적으로 살펴본다."
+  ]
+];
