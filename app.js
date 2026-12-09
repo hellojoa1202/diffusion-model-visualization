@@ -1,4 +1,5 @@
-import {statistics,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js';
+import {statistics,guidanceTerms,field,integrate,acceleration,startCloud,norm,sub,add,scale} from './model.js';
+import {labels,formulas,figTitles,explanations} from './content.js';
 const ko=document.documentElement.lang==='ko';
 const T=(en,kr)=>ko?kr:en;
 document.documentElement.lang=ko?'ko':'en';
@@ -6,116 +7,24 @@ const title=T('Geometry and Numerical Dynamics of Guided Diffusion','유도 확�
 document.title=title;
 document.querySelector('#title').textContent=title;
 document.querySelector(ko?'#language-ko':'#language-en').setAttribute('aria-current','page');
-const c={count:2,gap:1.9,spread:.44,weight:2.4,target:'right',extra:1.4,region:-.6,seed:91};
-let r=.72, p=[.38,.5], initial=[-.12,.22], budget=24, method='heun', playing=false;
 const end=.985;
+const budgets=[8,12,16,24,32,48,64,96];
+const weights=[0,1,2,3,4,5,6];
+const states=Array.from({length:8},(_,i)=>({
+  count:2,gap:1.9,spread:.44,weight:2.4,target:'right',seed:91,
+  r:i===5?end:.72, px:.38,py:.5,ix:-.12,iy:.22,budget:24,method:'heun',
+  onset:0,conditionCount:i===3||i===7?2:1,
+  extra:[
+    {type:'region',target:'left',weight:1.4,center:[-.6,.9],radius:1.2},
+    {type:'component',target:'left',weight:.8,center:[.9,1.25],radius:.8},
+    {type:'region',target:'right',weight:.7,center:[.3,-1.1],radius:1.4}
+  ]
+}));
+const termColors=['#ac5156','#327966','#72568a','#267a9a'];
 const colors=['#3e7496','#ac5156','#987020','#327966'];
 const names=['Euler','Heun','DPM-Solver-1'];
 const methods=['euler','heun','dpm'];
-const labels=[
- ['Unconditional Density and Velocity','무조건부 밀도와 속도장'],
- ['Geometry of Guidance','유도 벡터와 속도장'],
- ['Tilted Density and Transported Samples','조건으로 가중한 밀도와 생성 표본'],
- ['Multi-Condition Guidance','다중 조건 유도'],
- ['Geometry of Guided Trajectories','생성 궤적의 속도와 굽음'],
- ['Numerical Solver Comparison','수치 적분기 비교'],
- ['Guidance–Solver Interaction','유도 강도와 수치 오차'],
- ['Extension · Guided Crowd Flow','확장 · 목적지 선호와 군중 이동']
-];
-const copy=[
- ['The height is mixture density at one time. Drag the probe on the right. The blue arrow is the score; the red arrow is the actual velocity toward data. Both are evaluated at the same position.',
-  '왼쪽 높이는 한 시각의 혼합 밀도다. 오른쪽 관측점을 옮기면 파란 score와 붉은 생성 속도가 같은 위치에서 어떻게 다른지 확인할 수 있다.'],
- ['The classifier is the exact posterior component probability. At a fixed probe, changing the class changes the added vector while the unconditional score stays fixed. The right panel builds the guided score tip to tail.',
-  '분류기는 현재 위치와 잡음 수준에서 군집에 속할 사후확률이다. 조건을 바꾸면 기본 score는 유지되고 더해지는 벡터가 달라진다. 오른쪽에서 벡터를 머리와 꼬리로 이어 더한다.'],
- ['Left is the normalized tilt at one time. Right is a fixed cloud transported from the shared noisy marginal by the guided ODE. A stronger tilt can concentrate the target region; the transported cloud has its own history. The classifier rate and spread are empirical readouts.',
-  '왼쪽은 한 시각의 가중 밀도, 오른쪽은 같은 초기 표본을 guided ODE로 이동시킨 결과다. 강한 유도에서는 두 결과가 달라질 수 있다. 표적 군집 비율과 표본 산포를 함께 읽는다.'],
- ['A component preference and a soft spatial preference act at the same position. The dot product diagnoses alignment, opposition or near orthogonality. The second term defines a synthetic condition; the combined field visualizes weighted scores.',
-  '군집 선호와 부드러운 영역 선호가 같은 위치에 작용한다. 벡터 내적으로 두 방향의 협력·충돌을 읽는다. 영역 선호는 별도로 정의한 조건이며 두 항을 가중 합성한다.'],
- ['All paths share the draggable initial point. The marked time is synchronized with the earlier sections. The acceleration perpendicular to the velocity bends the spatial path. The heatmap displays the spatial Jacobian norm at the current time.',
-  '세 경로의 출발점은 같다. 표시 시각은 앞의 패널과 연결된다. 속도에 수직인 가속도 성분이 공간 궤적의 방향을 바꾼다. 열지도는 현재 시각의 공간 Jacobian 노름을 보여준다.'],
- ['All three methods integrate the same guided field from the same start. The endpoint inset magnifies the differences. Euler and DPM-Solver-1 use one evaluation per step; Heun uses two. The reference is Heun with 1,024 evaluations.',
-  '같은 출발점과 같은 유도 속도장에서 세 방법을 비교한다. 삽입 그림에서 끝점 차이를 확대한다. Euler와 DPM-Solver-1은 스텝당 1회, Heun은 2회 평가한다. 기준은 1,024회 평가한 Heun이다.'],
- ['Each cell compares a solver with the refined Heun endpoint at the same guidance strength and uses the same 20 seeded starting points. Height encodes log mean squared endpoint error. The point in the table corresponds to the current selection.',
-  '각 칸은 같은 유도 강도의 Heun 기준점과 비교하며, 20개의 동일한 초기 표본을 사용한다. 높이는 끝점 평균제곱오차의 로그다. 표에는 현재 설정의 값이 표시된다.'],
- ['The dots are independent walkers in a stylized two-exit hall. The destination preference borrows the component guidance field and the soft waypoint borrows the second gradient. Thin lines compare approximate walker endpoints with the refined integration.',
-  '점들은 두 출구가 있는 홀을 움직이는 독립 보행자다. 목적지 선호는 군집 유도장, 경유지 선호는 영역 기울기에 대응한다. 얇은 선으로 근사 끝점과 기준 적분의 차이를 비교한다.']
-];
-const formulas=[
- '<msub><mi>v</mi><mi>gen</mi></msub><mo>=</mo><mn>3</mn><mo>(</mo><mi>x</mi><mo>+</mo><msub><mi>s</mi><mi>t</mi></msub><mo>)</mo>',
- '<msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><msub><mi>s</mi><mi>u</mi></msub><mo>+</mo><mi>ω</mi><mo>∇</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>c</mi><mo>|</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo>',
- '<msub><mi>p̃</mi><mi>t</mi></msub><mo>∝</mo><msub><mi>p</mi><mi>t</mi></msub><mo>·</mo><msup><mrow><mi>p</mi><mo>(</mo><mi>c</mi><mo>|</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo></mrow><mi>ω</mi></msup>',
- '<msub><mi>s</mi><mi>g</mi></msub><mo>=</mo><msub><mi>s</mi><mi>u</mi></msub><mo>+</mo><mi>ω</mi><mo>∇</mo><mi>log</mi><mi>p</mi><mo>(</mo><mi>c</mi><mo>|</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo><mo>+</mo><mi>λ</mi><mo>∇</mo><mi>log</mi><mi>h</mi>',
- '<mi>ẍ</mi><mo>=</mo><msub><mo>∂</mo><mi>t</mi></msub><mi>v</mi><mo>+</mo><msub><mi>J</mi><mi>v</mi></msub><mi>v</mi>',
- '<mtable columnalign="left"><mtr><mtd><mtext>Euler</mtext></mtd><mtd><mi>x</mi><mo>+</mo><mi>h</mi><mi>v</mi></mtd></mtr><mtr><mtd><mtext>Heun</mtext></mtd><mtd><mi>x</mi><mo>+</mo><mfrac><mi>h</mi><mn>2</mn></mfrac><mo>(</mo><msub><mi>v</mi><mn>1</mn></msub><mo>+</mo><msub><mi>v</mi><mn>2</mn></msub><mo>)</mo></mtd></mtr></mtable>',
- '<mi>MSE</mi><mo>(</mo><mi>ω</mi><mo>,</mo><mi>N</mi><mo>)</mo><mo>=</mo><mi>mean</mi><msup><mrow><mo>‖</mo><msub><mi>x</mi><mi>solver</mi></msub><mo>−</mo><msub><mi>x</mi><mi>ref</mi></msub><mo>‖</mo></mrow><mn>2</mn></msup>',
- '<msub><mi>v</mi><mi>hall</mi></msub><mo>=</mo><msub><mi>v</mi><mi>base</mi></msub><mo>+</mo><mn>3</mn><mi>ω</mi><mo>∇</mo><mi>log</mi><mi>p</mi><mo>+</mo><mn>3</mn><mi>λ</mi><mo>∇</mo><mi>log</mi><mi>h</mi>'
-];
-const figTitles=[
- [['Density height','밀도 높이'],['Score and generation velocity','Score와 생성 속도']],
- [['Classifier probability','군집 사후확률'],['Score and guidance vectors','Score와 유도 벡터']],
- [['Instantaneous tilted density','시각별 가중 밀도'],['Transported samples','ODE로 이동한 표본']],
- [['Two guidance directions','두 유도 방향'],['Single vs combined condition','단일·복합 조건의 표본']],
- [['Shared-start trajectories','같은 출발점의 시공간 궤적'],['Spatial Jacobian norm','공간 Jacobian 노름']],
- [['Solver trajectories','적분기별 궤적'],['Endpoint comparison','끝점 확대']],
- [['Error surface over ω and NFE','유도 강도·평가 횟수별 오차'],['Equal-budget error','같은 평가 예산의 오차']],
- [['Two-exit hall and soft waypoint','두 출구와 경유지'],['Numerical endpoints in the hall','수치 적분 끝점']]
-];
 const $=s=>document.querySelector(s);
-function slider(key,en,kr,min,max,step,value) {
-  return '<label>'+T(en,kr)+' <output data-value="'+key+'"></output><input type="range" data-key="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></label>';
-}
-function select(key,en,kr,opts){
-  return '<label>'+T(en,kr)+'<select data-key="'+key+'">'+opts.map(([v,e,k])=>'<option value="'+v+'">'+T(e,k)+'</option>').join('')+'</select></label>';
-}
-const time=()=>slider('r','Generation time','생성 시각',0,end,.005,r);
-const weight=()=>slider('weight','Guidance ω','유도 강도 ω',0,6,.2,c.weight);
-const condition=()=>select('target','Target component','표적 군집',[['right','Right','오른쪽'],['left','Left','왼쪽']]);
-const nfe=()=>select('budget','Field evaluations','속도장 평가 횟수',[8,12,16,24,32,48,64,96].map(n=>[n,n,n]));
-const solver=()=>select('method','Solver','적분기',methods.map((m,i)=>[m,names[i],names[i]]));
-const play=()=>'<button type="button" data-play>'+T('Play experiment','실험 재생')+'</button>';
-const initialControls=()=>slider('ix','Initial x','출발 x',-3,3,.05,initial[0])+slider('iy','Initial y','출발 y',-3,3,.05,initial[1]);
-const probeControls=()=>slider('px','Probe x','관측 x',-3,3,.05,p[0])+slider('py','Probe y','관측 y',-3,3,.05,p[1]);
-const modelControls=()=>slider('count','Components','군집 수',2,4,1,c.count)+slider('gap','Mean separation','군집 평균 간격',.7,2.4,.1,c.gap)+slider('spread','Component spread','군집 표준편차',.24,.85,.01,c.spread);
-const multi=()=>slider('extra','Waypoint weight λ','경유지 가중치 λ',0,5,.2,c.extra)+slider('region','Waypoint x','경유지 x',-2,2,.05,c.region);
-const controls=[
- [play(),time()+modelControls()+probeControls()+initialControls()],
- [condition()+weight(),time()+probeControls()],
- [play()+weight(),time()+condition()+'<button data-seed>'+T('New initial cloud','초기 점구름 변경')+'</button>'],
- [weight()+multi(),condition()+time()+probeControls()],
- [play()+weight(),time()+initialControls()],
- [nfe()+weight(),initialControls()+condition()],
- [solver()+nfe()+weight(),condition()],
- [play()+solver(),weight()+multi()+nfe()+condition()]
-];
-const notes=[
- T('VP schedule with α(t) = exp[−3(1−t)] in the generation clock. At t = 0 the mixture is close to Gaussian; its exact noisy marginal seeds the comparison. The field shown is the time-reversed probability-flow velocity.', '생성 시계에서 α(t) = exp[−3(1−t)]인 VP 스케줄을 사용한다. t = 0에서는 분포가 가우시안에 가깝고, 비교에는 정확한 초기 주변분포를 쓴다. 그림의 벡터는 생성 방향의 확률 흐름 속도다.'),
- T('The posterior gradient is the target component score minus the unconditional mixture score. The same guidance term enters generation velocity multiplied by 3.', '사후확률의 로그 기울기는 표적 군집의 score에서 혼합분포의 score를 뺀 값이다. 생성 속도에는 이 유도 항이 3배로 들어간다.'),
- T('The two panels share one time and spatial extent. Instantaneous exponential tilting and continuous transport are distinct operations. Strong guidance need not transport the entire tilted family through time.', '두 패널의 시각과 공간 범위는 같다. 시각별 밀도 재가중과 시간에 따른 수송을 각각 계산한다. 강한 유도는 가중 밀도 전체를 시간에 따라 정확히 수송한다는 보장을 주지 않는다.'),
- T('The soft preference is h(x) = exp(−‖x−a‖²/3). A negative dot product indicates locally opposing gradients; cancellation also depends on their weights and magnitudes.', '영역 선호는 h(x) = exp(−‖x−a‖²/3)로 둔다. 내적이 음수이면 국소적으로 서로 반대 성분이 있으며, 상쇄 정도는 가중치와 크기에 달려 있다.'),
- T('Spatial and temporal derivatives are estimated by centered finite differences in the interior. Curvature is measured in xy space. At very low speed it is excluded from the readout.', '내부 시각에서는 중앙차분으로 공간·시간 미분을 추정한다. 곡률은 xy 평면에서 계산하고, 속력이 매우 작으면 표시를 생략한다.'),
- T('DPM-Solver-1 holds the VP noise prediction fixed over the step and integrates the linear part analytically. This is the first-order exponential update; the other solvers use the velocity directly.', 'DPM-Solver-1은 한 구간에서 VP 잡음 예측을 고정하고 선형 부분을 해석적으로 적분한다. 나머지 적분기는 속도장을 직접 사용한다.'),
- T('The surface uses fixed grids of guidance weights and budgets. The readout computes the exact chosen setting on the same starts. Model guidance stays fixed between a numerical result and its reference.', '표면은 고정된 강도·평가 횟수 격자를 사용한다. 숫자는 선택한 조건을 같은 초기점에서 다시 계산한다. 각 계산과 기준점은 같은 유도장을 사용한다.'),
- T('The example illustrates a prescribed transport field for independent walkers. Walls are visual boundaries; the model includes destination and waypoint preferences.', '독립 보행자의 주어진 수송장을 그린 예시다. 벽은 시각적 경계이며, 모형에는 목적지와 경유지 선호를 적용한다.')
-];
-function legend(items){return '<div class="legend">'+items.map(([text,color])=>'<span><i style="background:'+color+'"></i>'+text+'</span>').join('')+'</div>'}
-$('#contents').innerHTML=labels.map(([en,kr],i)=>'<a href="#s'+i+'"><span class="index-number">'+(i===7?T('Extension','확장'):String(i+1))+ '</span><span>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</span></a>').join('');
-$('#main').innerHTML='<p class="eyebrow">'+T('DIFFUSION GEOMETRY','확산의 기하')+'</p><h1>'+title+'</h1><p class="intro">'+T('An analytic Gaussian mixture for Chapters 6–7. Follow how conditioning changes a vector, where the resulting flow carries a sample, and how accurately a solver computes that endpoint.','6–7장의 유도 생성과 수치 샘플링을 하나의 해석적 가우시안 혼합 모형에서 비교한다. 조건이 벡터를 바꾸고, 그 벡터가 경로를 바꾸며, 적분기가 도착점을 얼마나 정확히 계산하는지 살펴본다.')+'</p><ol class="roadmap">'+labels.slice(0,7).map(([en,kr],i)=>'<li><a href="#s'+i+'">'+T(en,kr)+'</a></li>').join('')+'</ol>'+
-labels.map(([en,kr],i)=>'<section id="s'+i+'" class="guided-figures"><div class="section-heading"><span class="number">'+(i===7?T('Extension','확장'):String(i+1)+'.')+'</span><div><h2>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</h2></div></div><div class="figure-layout"><div class="figure-visuals"><div class="demo-bar">'+([1,3].includes(i)?play():'')+controls[i][0]+'</div><div class="paired">'+figTitles[i].map(([e,k],j)=>'<figure><figcaption class="graph-note">'+T(e,k)+'</figcaption><canvas id="p'+i+j+'" width="400" height="300" '+(j===1&&i<2?'data-point="probe"':i===4&&j===0?'data-point="start"':'')+' role="img" aria-label="'+T(e,k)+'"></canvas></figure>').join('')+'</div><div id="legend'+i+'"></div><div class="readout" id="read'+i+'"></div><details class="demo-settings"><summary>'+T('Controls and derivation','세부 조절과 수식 해설')+'</summary><div class="control-callout"><h3>'+T('Experiment settings','세부 조절')+'</h3><div class="controls">'+controls[i][1]+'</div></div><p class="math-reading derivation">'+notes[i]+'</p></details></div><div class="figure-notes"><p class="key-point">'+T(...copy[i])+'</p><div class="equations"><div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML">'+formulas[i]+'</math></div></div></div></div></section>').join('')+
-'<section class="course-references"><details class="reference-list"><summary>'+T('References and implementation','출처와 구현 방법')+'</summary><ul><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li><li>Lu et al. (2022), <a href="https://arxiv.org/abs/2206.00927">DPM-Solver</a></li><li>Ho &amp; Salimans (2022), <a href="https://arxiv.org/abs/2207.12598">Classifier-Free Diffusion Guidance</a></li></ul><p>'+T('Analytic toy model, seeded shared samples, and browser-side numerical integration. Codex assisted with implementation and verification.','해석적 장난감 모형, 시드가 고정된 초기 표본, 브라우저 내 수치 적분. 구현 및 검증에 Codex 활용.')+'</p></details></section>';
-const base=()=>({...c,weight:0,extra:0});
-const config=(w=c.weight,l=0)=>({...c,weight:w,extra:l});
-const fixedCloud=()=>startCloud(c);
-const key=()=>JSON.stringify(c);
-const memo=new Map();
-function cached(name,k,make){
-  if(memo.get(name)?.k!==k) memo.set(name,{k,value:make()});
-  return memo.get(name).value;
-}
-const endpoint=path=>path.at(-1).x;
-const path=(point,options,method='heun',n=1024,t=end)=>integrate(point,t,n,options,method);
-const f=(x,n=3)=>Number(x).toFixed(n);
-const pointText=x=>'('+x.map(v=>f(v,2)).join(', ')+')';
-const read=(i,s)=>(document.getElementById('read'+i).textContent=s);
 const plot=id=>{
   const el=$('#p'+id), ctx=el.getContext('2d');
   ctx.clearRect(0,0,400,300);
@@ -156,12 +65,12 @@ function heat(ctx,fn,max=1){
     ctx.fillRect(i*10,j*10,10,10);
   }
 }
-function surface(ctx,fn,n=20,scaleZ=110,range=2.8){
+function surface(ctx,fn,n=20,scaleZ=110,range=2.8,showAxes=true){
   const at=i=>range*(2*i/n-1);
   const rows=Array.from({length:n+1},(_,i)=>Array.from({length:n+1},(_,j)=>{
-    const point=[at(i),at(j)];return {pos:iso(point,scaleZ*fn(point)),value:fn(point)};
+    const point=[at(i),at(j)],value=fn(point);return {pos:iso(point,scaleZ*value),value};
   }));
-  axes(ctx,iso);
+  if(showAxes)axes(ctx,iso);
   const faces=[];
   for(let i=0;i<n;i++)for(let j=0;j<n;j++)faces.push([i,j]);
   faces.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
@@ -173,36 +82,6 @@ function surface(ctx,fn,n=20,scaleZ=110,range=2.8){
     ctx.strokeStyle='#83a7bd';ctx.lineWidth=.45;ctx.stroke();
   }
 }
-function trails(ctx,list,project,boundary=false){
-  axes(ctx,xy=>project({x:xy,r:0}));
-  for(const [samples,color] of list){
-    const points=samples.filter((_,i)=>i%Math.max(1,Math.floor(samples.length/120))===0).map(project);
-    points.push(project(samples.at(-1)));
-    line(ctx,points,color,2);
-    dot(ctx,points[0],'#213545',3);
-    dot(ctx,points.at(-1),color,4);
-    if(!boundary){
-      const nearest=samples.reduce((a,b)=>Math.abs(b.r-r)<Math.abs(a.r-r)?b:a);
-      dot(ctx,project(nearest),color,5);
-    }
-  }
-}
-function cloudPlot(ctx,points,options){
-  axes(ctx);
-  for(const x of points){
-    const {logClass}=statistics(x,r,c);
-    dot(ctx,flat(x),Math.exp(logClass)>.5?'#ad5158a0':'#3e74969c',2.4);
-  }
-  statistics([0,0],r,c).means.forEach(x=>dot(ctx,flat(x),'#1b344d',3.3));
-  if(options?.extra)dot(ctx,flat([c.region,.9]),colors[3],6);
-}
-const density=x=>Math.exp(statistics(x,r,c).logP);
-const lean=x=>{ const m=statistics(x,r,c);return Math.exp(m.logP+c.weight*m.logClass); };
-function tiltNormalizer(){
-  const step=.12;let sum=0;
-  for(let i=-50;i<50;i++)for(let j=-50;j<50;j++)sum+=lean([(i+.5)*step,(j+.5)*step]);
-  return sum*step**2;
-}
 function endpointInset(ctx,reference,results){
   const range=Math.max(.008,...results.map(x=>norm(sub(x,reference))))*1.25;
   const proj=x=>[200+105*(x[0]-reference[0])/range,150-105*(x[1]-reference[1])/range];
@@ -211,16 +90,7 @@ function endpointInset(ctx,reference,results){
   dot(ctx,proj(reference),'#1a303f',5);
   text(ctx,T('Inset radius ','확대 반경 ')+f(range,4),16,284);
 }
-const budgets=[8,12,16,24,32,48,64,96], weights=[0,1,2,3,4,5,6];
-function errorAt(w,n,m,starts,ref){
-  const options=config(w);
-  return starts.reduce((sum,x,i)=>sum+norm(sub(endpoint(path(x,options,m,n)),ref[i]))**2,0)/starts.length;
-}
-function rmsGrid(starts){
-  const refs=weights.map(w=>starts.map(x=>endpoint(path(x,config(w)))));
-  return methods.map(m=>weights.map((w,i)=>budgets.map(n=>errorAt(w,n,m,starts,refs[i]))));
-}
-function chart(ctx,ys){
+function chart(ctx,ys,budget){
   const log=ys.flat().map(v=>Math.log10(Math.max(1e-14,v)));
   const lo=Math.floor(Math.min(...log)),hi=Math.ceil(Math.max(...log))+.01;
   const xy=(i,v)=>[59+i*43,250-(v-lo)*191/(hi-lo)];
@@ -235,174 +105,519 @@ function chart(ctx,ys){
   budgets.forEach((n,i)=>text(ctx,String(n),51+i*43,271));
   text(ctx,'log₁₀ MSE',12,34);text(ctx,'NFE',344,287);
 }
-function render(){
-  const m=statistics(p,r,c);
-  const peak=Math.max(...m.means.map(density));
-  surface(plot('00'),x=>density(x)/peak,21,98);
-  surface(plot('10'),x=>Math.exp(statistics(x,r,c).logClass),18,100);
-  text($('#p00').getContext('2d'), 'pₜ · '+T('height scale ','높이 환산 ')+f(peak),13,20);
-  text($('#p10').getContext('2d'), 'p(c | x,t) · [0,1]',13,20);
-  const un=plot('01');axes(un);
-  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)arrow(un,flat([i,j]),field([i,j],r,base()),'#a9bfce',11);
-  const baseline=cached('baseline',key()+initial,()=>path(initial,base(),'heun',240));
-  line(un,baseline.map(q=>flat(q.x)),'#627b8e',1.4);
-  const baselinePoint=baseline.reduce((a,b)=>Math.abs(b.r-r)<Math.abs(a.r-r)?b:a);
-  dot(un,flat(baselinePoint.x),'#627b8e',3);
-  dot(un,flat(p),'#213545');arrow(un,flat(p),m.score,colors[0]);arrow(un,flat(p),field(p,r,base()),colors[1]);
-  read(0,T('Probe ','관측점 ')+pointText(p)+' · pₜ = '+f(Math.exp(m.logP))+' · ‖score‖ = '+f(norm(m.score)));
-  const geo=plot('11');axes(geo);
-  const anchor=flat(p), gain=Math.min(30,65/Math.max(1,norm(m.score),norm(scale(m.guide,c.weight))));
-  const corner=arrow(geo,anchor,m.score,colors[0],gain);
-  arrow(geo,corner,scale(m.guide,c.weight),colors[1],gain);
-  arrow(geo,anchor,add(m.score,scale(m.guide,c.weight)),colors[2],gain);
-  dot(geo,anchor,'#213545');
-  read(1,'p(c | x,t) = '+f(Math.exp(m.logClass))+' · ‖ω ∇ log p(c | x,t)‖ = '+f(norm(m.guide)*c.weight)+' · v = '+pointText(field(p,r,config())));
-  const starts=cached('starts',key(),fixedCloud);
-  const clouds=cached('clouds',key()+r,()=>[config(),config(c.weight,c.extra),base()].map(o=>
-    starts.map(x=>endpoint(path(x,o,'heun',64,r)))));
-  const normTilt=tiltNormalizer(), d=plot('20');
-  heat(d,x=>lean(x)/normTilt,.34);axes(d);
-  cloudPlot(plot('21'),clouds[0]);
-  const stats=points=>{
-    const mean=scale(points.reduce(add,[0,0]),1/points.length);
-    const share=points.filter(x=>Math.exp(statistics(x,r,c).logClass)>.5).length/points.length;
-    const spread=Math.sqrt(points.reduce((s,x)=>s+norm(sub(x,mean))**2,0)/points.length);
-    return f(100*share,1)+'% / '+f(spread);
-  };
-  read(2,T('Target rate / RMS spread · baseline ','표적 분류 비율 / RMS 산포 · 기본 ')+stats(clouds[2])+' · '+T('guided ','유도 ')+stats(clouds[0]));
-  const multiPanel=plot('30');axes(multiPanel);
-  const v1=scale(m.guide,c.weight),v2=scale(m.other,c.extra);
-  arrow(multiPanel,anchor,v1,colors[1]);arrow(multiPanel,anchor,v2,colors[3]);arrow(multiPanel,anchor,add(v1,v2),colors[2]);
-  dot(multiPanel,flat([c.region,.9]),colors[3],5);
-  const mix=plot('31');axes(mix);
-  clouds[0].forEach(x=>dot(mix,flat(x),'#ad51588c',2.1));
-  clouds[1].forEach(x=>dot(mix,flat(x),'#3279668c',2.1));
-  read(3,T('Weighted gradient dot product ','가중 기울기 내적 ')+f(v1[0]*v2[0]+v1[1]*v2[1])+' · ‖∑‖ = '+f(norm(add(v1,v2))));
-  const bundles=cached('paths',key()+initial,()=>[config(0),config(1),config()].map(o=>path(initial,o,'heun',512)));
-  const frame=bundles[2].reduce((a,b)=>Math.abs(b.r-r)<Math.abs(a.r-r)?b:a);
-  const dynamics=acceleration(frame.x,r,config());
-  const space=plot('40'), project=q=>iso(q.x,q.r*139);
-  trails(space,bundles.map((a,i)=>[a,colors[i]]),project);
-  line(space,[iso([-3,-3]),iso([-3,-3],142)],'#94aaba');
-  text(space,'t',...iso([-3,-3],151));
-  const jac=plot('41');
-  heat(jac,x=>acceleration(x,r,config()).jacobian,18);axes(jac);
-  const where=flat(frame.x);dot(jac,where,'#24313d');arrow(jac,where,dynamics.v,colors[2]);arrow(jac,where,dynamics.a,colors[1],12);
-  read(4,T('Speed ','속력 ')+f(norm(dynamics.v))+' · '+T('Spatial curvature ','공간 곡률 ')+(norm(dynamics.v)<1e-6?'—':f(dynamics.curvature))+' · ‖J‖F = '+f(dynamics.jacobian));
-  const reference=cached('reference',key()+initial,()=>path(initial,config()));
-  const comparisons=cached('comparison',key()+initial+budget,()=>methods.map(m=>path(initial,config(),m,budget)));
-  trails(plot('50'),[...comparisons.map((a,i)=>[a,colors[i]]),[reference,'#233948']],q=>flat(q.x),true);
-  const ends=comparisons.map(endpoint);
-  endpointInset(plot('51'),endpoint(reference),ends);
-  read(5,names.map((n,i)=>n+' · '+f(norm(sub(ends[i],endpoint(reference))),5)).join('   /   '));
-  if(!playing){
-    const study=starts.slice(0,20);
-    const gridKey=JSON.stringify([c.count,c.gap,c.spread,c.target,c.seed]);
-    const grids=cached('grid',gridKey,()=>rmsGrid(study));
-    const active=methods.indexOf(method), grid=grids[active];
-    const logs=grids.flat(2).map(v=>Math.log10(Math.max(1e-14,v)));
-    const min=Math.floor(Math.min(...logs)), max=Math.ceil(Math.max(...logs));
-    const errorSurface=plot('60');
-    surface(errorSurface,([x,y])=>{
-      const i=Math.round((x+2.8)/5.6*6),j=Math.round((y+2.8)/5.6*7);
-      return (Math.log10(Math.max(1e-14,grid[i][j]))-min)/Math.max(1,max-min);
-    },28,125);
-    text(errorSurface,'ω',344,251);text(errorSurface,'NFE',85,248);
-    text(errorSurface,'log₁₀ MSE · '+min+' … '+max,15,19);
-    const refs=cached('gridref',gridKey+c.weight,()=>study.map(x=>endpoint(path(x,config()))));
-    const slice=cached('slice',gridKey+c.weight,()=>methods.map(m=>budgets.map(n=>errorAt(c.weight,n,m,study,refs))));
-    chart(plot('61'),slice);
-    read(6,'ω = '+f(c.weight,1)+' · NFE '+budget+' · '+names.map((n,i)=>n+' '+slice[i][budgets.indexOf(budget)].toExponential(2)).join('   /   '));
+
+const controlsHelp={
+  r:['Moves the time slice and markers.','현재 단면과 경로의 관측점을 옮깁니다.'],
+  weight:['Scales the primary classifier gradient.','기본 군집 조건의 기울기를 몇 배 더할지 정합니다.'],
+  target:['Changes which component is preferred.','어느 군집 방향을 선호할지 바꿉니다.'],
+  conditionCount:['Adds or removes weighted gradients.','속도장에 합산할 조건 벡터의 개수를 바꿉니다.'],
+  onset:['Delays guidance along the same initial cloud.','같은 초기 표본에서 유도를 시작하는 시각을 바꿉니다.'],
+  budget:['Equal field calls for every solver.','적분기마다 동일한 속도장 평가 횟수를 사용합니다.'],
+  method:['Changes the viewed solver or walker integration.','표시할 적분기 또는 군중 계산법을 바꿉니다.'],
+  count:['Changes how many Gaussian components form the density.','혼합 밀도를 구성하는 가우시안 군집 수를 바꿉니다.'],
+  gap:['Moves the clean component means apart or together.','깨끗한 데이터에서 군집 평균 사이의 간격을 바꿉니다.'],
+  spread:['Changes each component’s clean standard deviation.','깨끗한 데이터에서 군집별 표준편차를 바꿉니다.'],
+  seed:['Draws a new cloud for all comparisons in this experiment.','이 실험 안의 모든 비교에 사용할 초기 표본을 다시 뽑습니다.'],
+  ix:['Moves the initial point horizontally.','출발점의 가로 위치를 바꿉니다.'],
+  iy:['Moves the initial point vertically.','출발점의 세로 위치를 바꿉니다.'],
+  px:['Moves the vector probe horizontally.','벡터를 계산할 관측점의 가로 위치를 바꿉니다.'],
+  py:['Moves the vector probe vertically.','벡터를 계산할 관측점의 세로 위치를 바꿉니다.'],
+  'term-type':['Switches between a class posterior and a spatial preference.','군집 사후확률 또는 공간 위치 선호를 선택합니다.'],
+  'term-target':['Sets the preferred component for this condition.','이 조건이 선호할 군집을 선택합니다.'],
+  'term-weight':['Scales this contribution before addition.','합산하기 전에 이 조건의 벡터에 곱하는 크기입니다.'],
+  'term-x':['Moves the center of the preferred region along x.','선호 영역 중심의 가로 위치를 바꿉니다.'],
+  'term-y':['Moves the center of the preferred region along y.','선호 영역 중심의 세로 위치를 바꿉니다.'],
+  'term-radius':['A smaller radius changes the score faster with distance.','폭이 작을수록 중심에서 멀어질 때 기울기가 더 빠르게 커집니다.']
+};
+const help=key=>'<small class="control-help">'+T(...controlsHelp[key])+'</small>';
+function control(key,title,input,caption=key){
+  return '<label class="guided-control"><span>'+title+'</span>'+input+help(caption)+'</label>';
+}
+function slider(key,en,kr,min,max,step,caption){
+  return control(key,T(en,kr)+' <output data-value="'+key+'"></output>',
+    '<input type="range" data-key="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'">',caption);
+}
+function select(key,en,kr,opts,caption){
+  return control(key,T(en,kr),'<select data-key="'+key+'">'+opts.map(([v,e,k])=>'<option value="'+v+'">'+T(e,k)+'</option>').join('')+'</select>',caption);
+}
+const numberOptions=values=>values.map(n=>[n,n,n]);
+const time=()=>slider('r','Generation time','생성 시각',0,end,.005);
+const weight=()=>slider('weight','Primary guidance ω','기본 유도 강도 ω',0,6,.2);
+const targetOptions=[['right','Rightmost','가장 오른쪽'],['left','Leftmost','가장 왼쪽'],...Array.from({length:4},(_,i)=>[i+1,'Component '+(i+1),'군집 '+(i+1)])];
+const condition=()=>select('target','Target component','표적 군집',targetOptions);
+const conditionCount=()=>select('conditionCount','Number of conditions','조건 개수',numberOptions([0,1,2,3,4]));
+const nfe=()=>select('budget','Field evaluations (NFE)','속도장 평가 횟수 (NFE)',numberOptions(budgets));
+const solver=()=>select('method','Displayed solver','표시 적분기',methods.map((m,i)=>[m,names[i],names[i]]));
+const sample=()=>'<div class="guided-control"><button type="button" data-seed>'+T('New initial cloud','초기 표본 다시 뽑기')+'</button>'+help('seed')+'</div>';
+const initialControls=()=>slider('ix','Initial x','출발 x',-3,3,.05)+slider('iy','Initial y','출발 y',-3,3,.05);
+const probeControls=()=>slider('px','Probe x','관측 x',-3,3,.05)+slider('py','Probe y','관측 y',-3,3,.05);
+const modelControls=()=>slider('count','Components','군집 수',2,4,1)+slider('gap','Mean separation','군집 평균 간격',.7,2.4,.1)+slider('spread','Component spread','군집 표준편차',.24,.85,.01);
+const onset=()=>slider('onset','Guidance start time','유도 시작 시각',0,.95,.025);
+function termSettings(){
+ return Array.from({length:3},(_,i)=>{
+   const key='term-'+i+'-';
+   return '<fieldset class="condition-editor" data-term-row="'+i+'"><legend style="color:'+termColors[i+1]+'">'+T('Condition ','조건 ')+(i+2)+'</legend><div class="controls">'
+     +select(key+'type','Type','조건 종류',[['component','Component preference','군집 선호'],['region','Region preference','영역 선호']],'term-type')
+     +slider(key+'weight','Weight','가중치',0,5,.1,'term-weight')
+     +select(key+'target','Preferred component','선호 군집',targetOptions,'term-target')
+     +slider(key+'x','Center x','중심 x',-2.5,2.5,.05,'term-x')
+     +slider(key+'y','Center y','중심 y',-2.5,2.5,.05,'term-y')
+     +slider(key+'radius','Region width','영역 폭',.55,2,.05,'term-radius')+'</div></fieldset>';
+ }).join('');
+}
+const controls=[
+ [modelControls(),time()+probeControls()+initialControls(),false],
+ [condition()+weight(),time()+probeControls()+modelControls(),false],
+ [condition()+weight()+onset(),time()+sample(),false],
+ [conditionCount()+condition()+weight(),time()+probeControls()+modelControls()+sample(),true],
+ [condition()+weight()+conditionCount(),time()+initialControls(),false],
+ [nfe()+weight()+condition(),time()+initialControls()+conditionCount(),false],
+ [solver()+nfe()+weight()+conditionCount(),condition()+sample(),false],
+ [solver()+nfe()+condition()+weight()+conditionCount(),time()+sample(),false]
+];
+
+const legend=items=>'<div class="legend">'+items.map(([name,color])=>'<span><i style="background:'+color+'"></i>'+name+'</span>').join('')+'</div>';
+const diagram=(i)=>figTitles[i].map(([e,k],j)=>'<figure><figcaption class="graph-note">'+T(e,k)+'</figcaption><canvas id="p'+i+j+'" width="400" height="300" '+(j===1&&i<2||i===3&&j===0?'data-point="probe"':i===4&&j===0?'data-point="start"':'')+' role="img" aria-label="'+T(e,k)+'"></canvas></figure>').join('');
+const usesStack=i=>i>=3;
+function experimentMarkup([en,kr],i){
+ const [quick,manual,visibleTerms]=controls[i], [heading,first,second,details]=explanations[i];
+ return '<section id="s'+i+'" class="guided-figures"><div class="section-heading"><span class="number">'+
+   (i===7?T('Extension','확장'):String(i+1)+'.')+'</span><div><h2>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+
+   '</h2></div></div><div class="figure-layout"><div class="figure-visuals"><div class="demo-bar guided-controls"><div class="guided-control"><button type="button" data-play aria-pressed="false">'+T('Play experiment','실험 재생')+
+   '</button><small class="control-help">'+(i===6?T('Sweeps NFE in this section.','이 번호의 NFE를 차례로 바꿉니다.'):T('Replays this experiment only.','이 번호만 처음부터 재생합니다.'))+
+   '</small></div>'+quick+'</div>'+(visibleTerms?'<div class="condition-stack">'+termSettings()+'</div>':'')+
+   '<div class="paired">'+diagram(i)+'</div><div id="legend'+i+'"></div><div class="readout" id="read'+i+'"></div>'+
+   (i===3?'<div class="condition-evidence" id="condition-evidence"></div>':'')+
+   '<details class="demo-settings"><summary>'+T('Controls and derivation','세부 조절과 수식 해설')+
+   '</summary><div class="control-callout"><h3>'+T('Experiment settings','세부 조절')+'</h3><div class="controls guided-controls">'+manual+
+   '</div>'+(usesStack(i)&&!visibleTerms?termSettings():'')+'</div><p class="math-reading derivation">'+T(...details)+
+   '</p></details></div><div class="figure-notes"><h3>'+T(...heading)+'</h3><p class="key-point">'+T(...first)+
+   '</p><div class="equations"><div class="equation"><math xmlns="http://www.w3.org/1998/Math/MathML">'+formulas[i]+
+   '</math></div></div><p class="math-reading">'+T(...second)+'</p></div></div></section>';
+}
+
+$('#contents').innerHTML=labels.map(([en,kr],i)=>'<a href="#s'+i+'"><span class="index-number">'+(i===7?T('Extension','확장'):String(i+1))+ '</span><span>'+T(en,kr).replace(/^Extension · |^확장 · /,'')+'</span></a>').join('');
+$('#main').innerHTML='<p class="eyebrow">'+T('DIFFUSION GEOMETRY','확산의 기하')+'</p><h1>'+title+'</h1><p class="intro">'+T('An analytic Gaussian mixture for Chapters 6–7. Follow how conditioning changes a vector, where the resulting flow carries a sample, and how accurately a solver computes that endpoint.','6–7장의 유도 생성과 수치 샘플링을 하나의 해석적 가우시안 혼합 모형에서 비교한다. 조건이 벡터를 바꾸고, 그 벡터가 경로를 바꾸며, 적분기가 도착점을 얼마나 정확히 계산하는지 살펴본다.')+'</p><ol class="roadmap">'+labels.slice(0,7).map(([en,kr],i)=>'<li><a href="#s'+i+'">'+T(en,kr)+'</a></li>').join('')+'</ol>'+
+labels.map(experimentMarkup).join('')+
+'<section class="course-references"><details class="reference-list"><summary>'+T('References and implementation','출처와 구현 방법')+'</summary><ul><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li><li>Lu et al. (2022), <a href="https://arxiv.org/abs/2206.00927">DPM-Solver</a></li><li>Ho &amp; Salimans (2022), <a href="https://arxiv.org/abs/2207.12598">Classifier-Free Diffusion Guidance</a></li></ul><p>'+T('Analytic toy model, seeded shared samples, and browser-side numerical integration. Codex assisted with implementation and verification.','해석적 장난감 모형, 시드가 고정된 초기 표본, 브라우저 내 수치 적분. 구현 및 검증에 Codex 활용.')+'</p></details></section>';
+
+function config(state,{weight=state.weight,count=state.conditionCount}={}){
+ const {extra,...model}=state;
+ const conditions=[{type:'component',target:state.target,weight},...extra].slice(0,count);
+ return {...model,conditions};
+}
+const baseline=state=>config(state,{count:0});
+const key=opts=>JSON.stringify([opts.count,opts.gap,opts.spread,opts.seed,opts.conditions]);
+const cache=new Map();
+function cached(name,k,make){
+  if(cache.get(name)?.k!==k) cache.set(name,{k,value:make()});
+  return cache.get(name).value;
+}
+const endpoint=path=>path.at(-1).x;
+const trajectory=(point,opts,method='heun',n=1024)=>integrate(point,end,n,opts,method);
+const f=(n,d=3)=>Number(n).toFixed(d);
+const pointText=x=>'('+x.map(v=>f(v,2)).join(', ')+')';
+const read=(i,s)=>$('#read'+i).textContent=(i===6?'':'t = '+f(states[i].r,3)+' · ')+s;
+const makeLegend=(i,items)=>$('#legend'+i).innerHTML=legend(items);
+const pairLegend=(i,items)=>makeLegend(i,items.map(([en,kr],j)=>[T(en,kr),colors[j]]));
+const solverLegend=names.map((name,i)=>[name,colors[i]]);
+function atTime(path,t){
+  if(t<=path[0].r)return path[0];
+  const last=path.at(-1);
+  if(t>=last.r)return last;
+  let lo=0,hi=path.length-1;
+  while(hi-lo>1){
+    const mid=(lo+hi)>>1;
+    if(path[mid].r<=t)lo=mid;else hi=mid;
   }
-  const hallConfig={...config(c.weight,c.extra),count:2};
-  const hallStarts=cached('hallstarts',key(),()=>startCloud(hallConfig,38));
-  const walkers=cached('hall',key()+r+method+budget,()=>hallStarts.map(x=>[
-    path(x,hallConfig,method,budget,r),endpoint(path(x,hallConfig,'heun',256,r))
-  ]));
-  const hall=plot('70'), check=plot('71');
-  for(const ctx of [hall,check]){
+  const a=path[lo],b=path[hi];
+  return {r:t,x:add(a.x,scale(sub(b.x,a.x),(t-a.r)/(b.r-a.r)))};
+}
+function trail(ctx,path,project,color,r){
+  const stride=Math.max(1,Math.floor(path.length/140));
+  const points=path.filter((q,i)=>q.r<r&&i%stride===0).map(project);
+  const current=project(atTime(path,r));
+  line(ctx,[...points,current],color,2);
+  dot(ctx,project(path[0]),'#24313d',3);
+  dot(ctx,current,color,4.4);
+}
+function cloud(ctx,points,state,{color,drawAxes=true}={}){
+  if(drawAxes){
     axes(ctx);
-    line(ctx,[flat([-3,-2.8]),flat([-3,2.8]),flat([3,2.8]),flat([3,-2.8]),flat([-3,-2.8])],'#8297a7',1.4);
-    statistics([0,0],end,hallConfig).means.forEach(x=>dot(ctx,flat(x),colors[2],6));
-    dot(ctx,flat([c.region,.9]),colors[3],6);
+    statistics([0,0],state.r,state).means.forEach(x=>dot(ctx,flat(x),'#1b344d',3.1));
   }
-  walkers.forEach(([a,b])=>{
-    line(hall,a.map(q=>flat(q.x)),'#3e74966e',1);dot(hall,flat(endpoint(a)),colors[0],2.4);
-    line(check,[flat(endpoint(a)),flat(b)],colors[1],1);dot(check,flat(b),colors[3],2.4);
-  });
-  read(7,T('Walkers ','보행자 ')+walkers.length+' · '+names[methods.indexOf(method)]+' · NFE '+budget+' · '+T('Mean endpoint gap ','평균 끝점 차이 ')+f(walkers.reduce((s,[a,b])=>s+norm(sub(endpoint(a),b)),0)/walkers.length,5));
-}
-const enLegends=[['Score','Velocity'],['Base score','Guidance increment','Sum'],['Other components','Target component'],['','Component','Sum','Waypoint'],['ω = 0','ω = 1','Selected ω'],names,names,['Walkers','Endpoint gap','','Reference']];
-const koLegends=[['Score','속도'],['기본 score','유도 벡터','합'],['그 외 군집','표적 군집'],['','군집','합','경유지'],['ω = 0','ω = 1','선택 ω'],names,names,['보행자','끝점 차이','','기준']];
-for(let i=0;i<8;i++)$('#legend'+i).innerHTML=legend(T(enLegends,koLegends)[i].map((n,j)=>[n,colors[j]]).filter(([n])=>n));
-let requested=false;
-function schedule(){
-  if(requested)return;
-  requested=true;requestAnimationFrame(()=>{requested=false;render()});
-}
-function sync(){
-  const data={...c,r,budget,method,ix:initial[0],iy:initial[1],px:p[0],py:p[1]};
-  document.querySelectorAll('[data-key]').forEach(node=>node.value=data[node.dataset.key]);
-  document.querySelectorAll('[data-value]').forEach(node=>node.value=f(data[node.dataset.value],2));
-}
-function stop(){
-  playing=false;
-  document.querySelectorAll('[data-play]').forEach(btn=>{btn.textContent=T('Play experiment','실험 재생');btn.setAttribute('aria-pressed','false')});
-}
-document.addEventListener('input',e=>{
-  const k=e.target.dataset.key;
-  if(!k)return;
-  stop();
-  const val=e.target.value,n=Number(val);
-  if(k==='r')r=n;
-  else if(k==='budget')budget=n;
-  else if(k==='method')method=val;
-  else if(k==='target')c.target=val;
-  else if(k==='ix'||k==='iy')initial[k==='ix'?0:1]=n;
-  else if(k==='px'||k==='py')p[k==='px'?0:1]=n;
-  else c[k]=n;
-  sync();schedule();
-});
-document.querySelectorAll('[data-point]').forEach(el=>{
-  const move=e=>{
-    const rect=el.getBoundingClientRect(),x=(e.clientX-rect.left)*400/rect.width,y=(e.clientY-rect.top)*300/rect.height;
-    if(el.dataset.point==='probe')p=[(x-200)/53,(150-y)/43];
-    else {
-      const a=x-200,b=y-217;
-      initial=[(13*a+24*b)/795,(-12*a+39*b)/795].map(v=>Math.max(-3,Math.min(3,v)));
-    }
-    stop();sync();schedule();
-  };
-  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);move(e)};
-  el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))move(e)};
-});
-document.addEventListener('click',e=>{
-  if(e.target.hasAttribute('data-seed')){c.seed+=1;schedule();return}
-  if(!e.target.hasAttribute('data-play'))return;
-  if(playing){stop();schedule();return}
-  playing=true;
-  document.querySelectorAll('[data-play]').forEach(btn=>{btn.textContent=T('Pause','실험 멈춤');btn.setAttribute('aria-pressed','true')});
-  const start=performance.now();let last=-100;
-  function step(now){
-    if(!playing)return;
-    if(now-last>=105){
-      r=Math.min(end,(now-start)/6100*end);
-      if(r===end)stop();
-      sync();schedule();last=now;
-    }
-    if(playing)requestAnimationFrame(step);
+  for(const x of points){
+    const ink=color??(statistics(x,state.r,state).logClass>-Math.log(2)?'#ad5158aa':'#3e749698');
+    dot(ctx,flat(x),ink,2.4);
   }
-  requestAnimationFrame(step);
-});
+}
+const probe=state=>[state.px,state.py];
+const start=state=>[state.ix,state.iy];
+const draws=(i,state)=>cached('draws'+i,key(baseline(state)),()=>startCloud(state));
+const mean=x=>scale(x.reduce(add,[0,0]),1/x.length);
+const cloudAt=(paths,r)=>paths.map(path=>atTime(path,r).x);
+const dotProduct=(a,b)=>a[0]*b[0]+a[1]*b[1];
+const vectorGain=(...vectors)=>Math.min(38,75/Math.max(1,...vectors.map(norm)));
+
+function renderBaseline(state){
+ const pos=probe(state), m=statistics(pos,state.r,state), opts=baseline(state);
+ const density=x=>Math.exp(statistics(x,state.r,state).logP);
+ const peak=Math.max(...m.means.map(density));
+ const surfacePanel=plot('00');
+ surface(surfacePanel,x=>density(x)/peak,21,98);
+ dot(surfacePanel,iso(pos,98*density(pos)/peak),'#24313d',4);
+ text(surfacePanel,'pₜ · '+T('height scale ','높이 환산 ')+f(peak),13,20);
+ const ctx=plot('01');axes(ctx);
+ for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)arrow(ctx,flat([i,j]),field([i,j],state.r,opts),'#a9bfce',11);
+ const init=start(state);
+ const history=cached('base-path',key(opts)+init,()=>trajectory(init,opts,'heun',240));
+ trail(ctx,history,q=>flat(q.x),'#627b8e',state.r);
+ const velocity=field(pos,state.r,opts);
+ const gain=vectorGain(m.score,velocity);
+ arrow(ctx,flat(pos),m.score,colors[0],gain);
+ arrow(ctx,flat(pos),velocity,colors[1],gain);
+ dot(ctx,flat(pos),'#24313d',3.5);
+ read(0,T('Probe ','관측점 ')+pointText(pos)+' · pₜ = '+f(density(pos))+' · ‖score‖ = '+f(norm(m.score))+' · v = '+pointText(velocity));
+}
+
+function renderGeometry(state){
+ const pos=probe(state), r=state.r;
+ const m=statistics(pos,r,state), g=scale(m.guide,state.weight), sum=add(m.score,g);
+ const surfacePanel=plot('10');
+ surface(surfacePanel,x=>Math.exp(statistics(x,r,state).logClass),20,105);
+ dot(surfacePanel,iso(pos,105*Math.exp(m.logClass)),'#24313d',4);
+ text(surfacePanel,'p(c | x,t) · [0,1]',13,20);
+ const ctx=plot('11');axes(ctx);
+ const anchor=flat(pos), gain=vectorGain(m.score,g,sum);
+ const corner=arrow(ctx,anchor,m.score,colors[0],gain);
+ arrow(ctx,corner,g,colors[1],gain);
+ arrow(ctx,anchor,sum,colors[2],gain);
+ dot(ctx,anchor,'#24313d',3.5);
+ const un=field(pos,r,baseline(state)), guided=field(pos,r,config(state));
+ const inset=[100,251], vScale=vectorGain(un,guided);
+ ctx.fillStyle='#fffdf5';ctx.fillRect(10,211,175,80);
+ text(ctx,T('Generation velocity','생성 속도'),16,230);
+ arrow(ctx,inset,un,'#8295a4',vScale);arrow(ctx,inset,guided,colors[3],vScale);
+ read(1,'p(c | x,t) = '+f(Math.exp(m.logClass))+' · ‖'+T('guidance','유도 항')+'‖ = '+f(norm(g))+' · '+T('velocity ','속도 ')+pointText(un)+' → '+pointText(guided));
+}
+
+function switchedPath(x,state){
+ const opts=config(state), begin=state.onset;
+ if(begin<=0)return trajectory(x,opts,'heun',64);
+ const plain=integrate(x,begin,Math.max(2,2*Math.ceil(begin*32)),baseline(state));
+ const guided=integrate(endpoint(plain),end,Math.max(2,2*Math.ceil((end-begin)*32)),opts,'heun',begin);
+ return [...plain,...guided.slice(1)];
+}
+function tiltedDensity(state){
+ const {r,onset,weight}=state;
+ const active=r>=onset?weight:0;
+ const raw=x=>{
+   const m=statistics(x,r,state);
+   return Math.exp(m.logP+active*m.logClass);
+ };
+ const step=.16;
+ let mass=0,targetMass=0;
+ for(let i=-32;i<32;i++)for(let j=-32;j<32;j++){
+   const x=[(i+.5)*step,(j+.5)*step];
+   const y=raw(x);mass+=y;
+   if(statistics(x,r,state).logClass>-Math.log(2))targetMass+=y;
+ }
+ return {density:x=>raw(x)/(mass*step**2),share:targetMass/mass};
+}
+function renderDensity(state){
+ const r=state.r, samples=draws(2,state), un=baseline(state), opts=config(state);
+ const plain=cached('plain-cloud',key(un),()=>samples.map(x=>trajectory(x,un,'heun',64)));
+ const guided=cached('guided-cloud',key(opts)+state.onset,()=>samples.map(x=>switchedPath(x,state)));
+ const points=cloudAt(guided,r);
+ const density=tiltedDensity(state), left=plot('20');
+ heat(left,density.density,.55);axes(left);
+ cloud(plot('21'),points,state);
+ const measure=data=>{
+   const center=mean(data);
+   const share=data.filter(x=>statistics(x,r,state).logClass>-Math.log(2)).length/data.length;
+   const spread=Math.sqrt(data.reduce((s,x)=>s+norm(sub(x,center))**2,0)/data.length);
+   return f(100*share,1)+'% / '+f(spread,2);
+ };
+ read(2,T('Tilted target mass ','가중 밀도의 표적 질량 ')+f(100*density.share,1)+'% · '+
+   T('Target rate / RMS spread · baseline ','표적 표본 / RMS 산포 · 기본 ')+measure(cloudAt(plain,r))+' · '+T('guided ','유도 ')+measure(points));
+}
+
+function termName(term){
+ if(term.type==='region')return T('Region ','영역 ')+pointText(term.center);
+ const entry=targetOptions.find(([value])=>String(value)===String(term.target));
+ return T(entry[1],entry[2]);
+}
+function renderMulti(state){
+ const r=state.r,pos=probe(state),opts=config(state);
+ const terms=guidanceTerms(pos,r,opts), vectors=terms.map(t=>t.vector);
+ const sum=vectors.reduce(add,[0,0]),ctx=plot('30');
+ axes(ctx);
+ const origin=flat(pos), gain=vectorGain(...vectors,sum);
+ terms.forEach((term,i)=>{
+   if(term.type==='region')dot(ctx,flat(term.center),termColors[i],5);
+   arrow(ctx,origin,term.vector,termColors[i],gain);
+ });
+ arrow(ctx,origin,sum,colors[2],gain);dot(ctx,origin,'#24313d',3.5);
+ const single=config(state,{count:1}), samples=draws(3,state);
+ const histories=cached('multi-cloud',key(opts)+key(single),()=>[single,opts].map(o=>samples.map(x=>trajectory(x,o,'heun',80))));
+ const a=cloudAt(histories[0],r), b=cloudAt(histories[1],r);
+ const cmp=plot('31');cloud(cmp,a,state,{color:'#3e749684'});
+ cloud(cmp,b,state,{color:'#3279669c',drawAxes:false});
+ terms.forEach((term,i)=>{if(term.type==='region')dot(cmp,flat(term.center),termColors[i],5)});
+ makeLegend(3,[...terms.map((term,i)=>[(i+1)+'. '+termName(term),termColors[i]]),
+   [T('Sum','조건 벡터 합'),colors[2]],[T('Primary only','첫 조건만'),colors[0]],[T('Selected stack','선택한 조건 전체'),colors[3]]]);
+ const averageShift=b.reduce((s,x,i)=>s+norm(sub(x,a[i])),0)/b.length;
+ read(3,T('Conditions ','조건 ')+terms.length+' · ‖∑‖ = '+f(norm(sum))+' · '+T('Mean matched-particle displacement ','표본별 평균 위치 차이 ')+f(averageShift));
+ const pairs=[];
+ for(let i=0;i<vectors.length;i++)for(let j=i+1;j<vectors.length;j++){
+   const dot=dotProduct(vectors[i],vectors[j]);
+   const mag=norm(vectors[i])*norm(vectors[j]);
+   const cos=mag>1e-8?dot/mag:0;
+   pairs.push((i+1)+'·'+(j+1)+' '+f(dot)+(mag<1e-8?'':cos>.1?T(' aligned',' 협력'):cos<-.1?T(' opposed',' 충돌'):T(' near perpendicular',' 거의 직교')));
+ }
+ $('#condition-evidence').textContent=pairs.length?T('Weighted dot products · ','가중 벡터 내적 · ')+pairs.join(' / '):
+   T('Enable at least two conditions to compare their directions.','조건을 두 개 이상 켜면 방향 사이의 내적이 표시됩니다.');
+}
+
+function renderTrajectories(state){
+ const opts=config(state), init=start(state);
+ const comparisons=[baseline(state),config(state,{weight:1,count:1}),opts];
+ const paths=cached('space-paths',comparisons.map(key).join('')+init,()=>comparisons.map(o=>trajectory(init,o,'heun',512)));
+ const sample=atTime(paths[2],state.r), dyn=acceleration(sample.x,state.r,opts);
+ const space=plot('40'),project=q=>iso(q.x,q.r*139);
+ axes(space,iso);
+ line(space,[iso([-3,-3]),iso([-3,-3],142)],'#94aaba');text(space,'t',...iso([-3,-3],151));
+ const slice=[[-2.8,-2.8],[2.8,-2.8],[2.8,2.8],[-2.8,2.8],[-2.8,-2.8]];
+ space.setLineDash([4,4]);
+ line(space,slice.map(x=>project({x,r:state.r})),'#9fb6be');
+ space.setLineDash([]);
+ for(let i=0;i<paths.length;i++)trail(space,paths[i],project,colors[i],state.r);
+ const jac=plot('41');
+ heat(jac,x=>acceleration(x,state.r,opts).jacobian,18);axes(jac);
+ const origin=flat(sample.x),speed=norm(dyn.v);
+ const tangent=speed>1e-6?scale(dyn.v,dotProduct(dyn.a,dyn.v)/speed**2):[0,0];
+ const normal=sub(dyn.a,tangent);
+ const gain=vectorGain(dyn.v,tangent,normal);
+ arrow(jac,origin,dyn.v,colors[2],gain);arrow(jac,origin,tangent,colors[1],gain);arrow(jac,origin,normal,colors[3],gain);
+ dot(jac,origin,'#24313d',3);
+ read(4,T('Speed ','속력 ')+f(speed)+' · '+T('Spatial curvature ','공간 곡률 ')+(speed<1e-6?'—':f(dyn.curvature))+
+   ' · ‖J‖F = '+f(dyn.jacobian)+' · '+T('normal acceleration ','수직 가속도 ')+f(norm(normal)));
+}
+
+function renderSolvers(state){
+ const opts=config(state),init=start(state);
+ const ref=cached('reference',key(opts)+init,()=>trajectory(init,opts));
+ const comparisons=cached('comparison',key(opts)+init+state.budget,()=>methods.map(m=>trajectory(init,opts,m,state.budget)));
+ const canvas=plot('50');axes(canvas);
+ comparisons.forEach((history,i)=>trail(canvas,history,q=>flat(q.x),colors[i],state.r));
+ trail(canvas,ref,q=>flat(q.x),'#233948',state.r);
+ const ends=comparisons.map(endpoint), target=endpoint(ref);
+ endpointInset(plot('51'),target,ends);
+ read(5,'NFE '+state.budget+' · '+T('Final endpoint error ','최종 끝점 오차 ')+names.map((n,i)=>n+' '+f(norm(sub(ends[i],target)),5)).join('  /  '));
+}
+
+function meanError(options,n,method,starts,reference){
+ return starts.reduce((sum,x,i)=>sum+norm(sub(endpoint(trajectory(x,options,method,n)),reference[i]))**2,0)/starts.length;
+}
+function errorSlice(options,starts){
+ const reference=starts.map(x=>endpoint(trajectory(x,options)));
+ return methods.map(m=>budgets.map(n=>meanError(options,n,m,starts,reference)));
+}
+const logError=e=>Math.log10(Math.max(1e-14,e));
+function renderInteraction(state){
+ const study=draws(6,state).slice(0,20), k=key(config(state,{weight:0}));
+ const sweep=cached('sweep',k,()=>weights.map(weight=>errorSlice(config(state,{weight}),study)));
+ const slice=cached('slice',k+state.weight,()=>errorSlice(config(state),study));
+ const values=sweep.flat(2).map(logError), lo=Math.floor(Math.min(...values)), hi=Math.ceil(Math.max(...values));
+ const active=methods.indexOf(state.method);
+ const score=(a,b)=>{
+   const i=Math.min(5,Math.floor(a)), j=Math.min(6,Math.floor(b)), p=a-i, q=b-j;
+   const row=(w)=>logError(sweep[w][active][j])*(1-q)+logError(sweep[w][active][j+1])*q;
+   return (row(i)*(1-p)+row(i+1)*p-lo)/Math.max(1,hi-lo);
+ };
+ const mesh=plot('60');
+ surface(mesh,([x,y])=>score((x+2.8)/5.6*6,(y+2.8)/5.6*7),28,125,2.8,false);
+ const item=budgets.indexOf(state.budget), a=state.weight;
+ dot(mesh,iso([-2.8+5.6*a/6,-2.8+5.6*item/7],125*score(a,item)),'#987020',4);
+ text(mesh,'ω',345,233);text(mesh,'NFE',77,220);
+ text(mesh,names[active]+' · log₁₀ MSE · '+lo+' … '+hi,15,19);
+ chart(plot('61'),slice,state.budget);
+ read(6,'ω = '+f(state.weight,1)+' · '+T('Conditions ','조건 ')+state.conditionCount+' · NFE '+state.budget+' · '+names.map((n,i)=>n+' '+slice[i][item].toExponential(2)).join('  /  '));
+}
+
+function renderHall(state){
+ const opts=config(state), samples=draws(7,state).slice(0,38);
+ const walkers=cached('hall',key(opts)+state.method+state.budget,()=>samples.map(x=>[
+   trajectory(x,opts,state.method,state.budget),trajectory(x,opts,'heun',256)
+ ]));
+ const hall=plot('70'),check=plot('71');
+ for(const ctx of [hall,check]){
+   axes(ctx);
+   line(ctx,[flat([-3,-2.8]),flat([-3,2.8]),flat([3,2.8]),flat([3,-2.8]),flat([-3,-2.8])],'#8297a7',1.4);
+   statistics([0,0],end,opts).means.forEach(x=>dot(ctx,flat(x),colors[2],6));
+   guidanceTerms([0,0],state.r,opts).forEach((term,i)=>{if(term.type==='region')dot(ctx,flat(term.center),termColors[i],5)});
+ }
+ let gap=0;
+ for(const [approx,ref] of walkers){
+   const a=atTime(approx,state.r).x,b=atTime(ref,state.r).x;
+   line(hall,[...approx.filter(q=>q.r<state.r).map(q=>flat(q.x)),flat(a)],'#3e74966e',1);
+   dot(hall,flat(a),colors[0],2.5);
+   line(check,[flat(a),flat(b)],colors[1],1.2);dot(check,flat(b),colors[3],2.4);
+   gap+=norm(sub(a,b));
+ }
+ read(7,names[methods.indexOf(state.method)]+' · NFE '+state.budget+' · '+T('Mean gap at this time ','현재 시각 평균 오차 ')+f(gap/walkers.length,5));
+}
+
+const renderers=[renderBaseline,renderGeometry,renderDensity,renderMulti,renderTrajectories,renderSolvers,renderInteraction,renderHall];
 const sections=[...document.querySelectorAll('section[id]')];
+pairLegend(0,[['Score','Score'],['Generation velocity','생성 속도']]);
+makeLegend(1,[[T('Base score','기본 score'),colors[0]],[T('Weighted increment','가중 유도 벡터'),colors[1]],
+ [T('Guided score','guided score'),colors[2]],[T('Guided velocity (inset)','유도 속도 (삽입 그림)'),colors[3]],[T('Base velocity (inset)','기본 속도 (삽입 그림)'),'#8295a4']]);
+pairLegend(2,[['Other components','그 외 군집'],['Target component','표적 군집']]);
+makeLegend(4,[['ω = 0',colors[0]],['ω = 1',colors[1]],[T('Selected conditions','선택한 조건'),colors[2]],
+ [T('Normal acceleration (map)','수직 가속도 (열지도)'),colors[3]]]);
+makeLegend(5,[...solverLegend,[T('Heun reference','Heun 기준'),'#233948']]);
+makeLegend(6,solverLegend);
+pairLegend(7,[['Walkers','보행자'],['Numerical gap','수치 오차 선'],['Destinations','목적지'],['Refined samples','기준 표본']]);
+
+function decodeTerm(k){
+ const m=/^term-(\d+)-(type|target|weight|x|y|radius)$/.exec(k);
+ return m?[Number(m[1]),m[2]]:null;
+}
+function valueFor(state,k){
+ const address=decodeTerm(k);
+ if(!address)return state[k];
+ const [i,field]=address;
+ const term=state.extra[i];
+ if(field==='x'||field==='y')return term.center[field==='x'?0:1];
+ return term[field];
+}
+function updateSettings(i){
+ const section=sections[i], state=states[i];
+ for(const element of section.querySelectorAll('[data-key]')){
+   const k=element.dataset.key;
+   element.value=valueFor(state,k);
+   if(element instanceof HTMLSelectElement && k.endsWith('target')){
+     for(const option of element.options){
+       const unavailable=Number(option.value)>state.count;
+       option.hidden=unavailable;
+       option.disabled=unavailable;
+     }
+   }
+   const key=decodeTerm(k);
+   if(key){
+     const [j,field]=key, kind=state.extra[j].type;
+     element.closest('label').hidden=(field==='target'&&kind!=='component')||
+       (['x','y','radius'].includes(field)&&kind!=='region');
+   }
+ }
+ for(const output of section.querySelectorAll('[data-value]')){
+   const value=valueFor(state,output.dataset.value);
+   output.value=Number(value).toFixed(output.dataset.value==='count'?0:2);
+ }
+ for(const row of section.querySelectorAll('[data-term-row]')){
+   row.hidden=Number(row.dataset.termRow)+2>state.conditionCount;
+ }
+}
+const pending=new Set();
+let paint=0;
+function schedule(i){
+ pending.add(i);
+ if(paint)return;
+ paint=requestAnimationFrame(()=>{
+   paint=0;
+   for(const j of pending) renderers[j](states[j]);
+   pending.clear();
+ });
+}
+const playing=new Map();
+function stop(i){
+ const clock=playing.get(i);
+ if(clock)cancelAnimationFrame(clock.frame);
+ playing.delete(i);
+ const button=sections[i].querySelector('[data-play]');
+ button.textContent=T('Play experiment','실험 재생');
+ button.setAttribute('aria-pressed','false');
+}
+function playExperiment(i){
+ if(playing.has(i)){stop(i);return;}
+ const state=states[i], button=sections[i].querySelector('[data-play]');
+ const clock={start:performance.now(),last:-Infinity,frame:0};
+ playing.set(i,clock);
+ button.textContent=T('Pause','실험 멈춤');
+ button.setAttribute('aria-pressed','true');
+ const duration=i===6?4900:6100;
+ function tick(now){
+   if(playing.get(i)!==clock)return;
+   const progress=Math.min(1,(now-clock.start)/duration);
+   if(now-clock.last>=85||progress===1){
+     if(i===6)state.budget=budgets[Math.min(budgets.length-1,Math.floor(progress*budgets.length))];
+     else state.r=end*progress;
+     updateSettings(i);schedule(i);
+     clock.last=now;
+   }
+   if(progress<1)clock.frame=requestAnimationFrame(tick);
+   else stop(i);
+ }
+ clock.frame=requestAnimationFrame(tick);
+}
+sections.forEach((section,i)=>{
+ const state=states[i];
+ section.addEventListener('input',event=>{
+   const input=event.target,k=input.dataset.key;
+   if(!k)return;
+   stop(i);
+   const term=decodeTerm(k);
+   if(term){
+     const [j,field]=term, condition=state.extra[j];
+     if(field==='x'||field==='y')condition.center[field==='x'?0:1]=Number(input.value);
+     else condition[field]=(field==='type'||field==='target')?input.value:Number(input.value);
+   } else {
+     state[k]=(k==='target'||k==='method')?input.value:Number(input.value);
+     if(k==='count'){
+       if(Number(state.target)>state.count)state.target='right';
+       for(const item of state.extra)if(Number(item.target)>state.count)item.target='right';
+     }
+   }
+   updateSettings(i);schedule(i);
+ });
+ section.addEventListener('click',event=>{
+   const button=event.target.closest('button');
+   if(button?.hasAttribute('data-play'))playExperiment(i);
+   if(button?.hasAttribute('data-seed')){
+     stop(i);state.seed+=1;schedule(i);
+   }
+ });
+ for(const element of section.querySelectorAll('[data-point]')){
+   function move(event){
+     const rect=element.getBoundingClientRect();
+     const x=(event.clientX-rect.left)*400/rect.width, y=(event.clientY-rect.top)*300/rect.height;
+     const bound=value=>Math.max(-3,Math.min(3,value));
+     if(element.dataset.point==='probe'){
+       state.px=bound((x-200)/53);state.py=bound((150-y)/43);
+     }else{
+       const a=x-200,b=y-217;
+       state.ix=bound((13*a+24*b)/795);state.iy=bound((-12*a+39*b)/795);
+     }
+     stop(i);updateSettings(i);schedule(i);
+   }
+   element.addEventListener('pointerdown',event=>{element.setPointerCapture(event.pointerId);move(event);});
+   element.addEventListener('pointermove',event=>{if(element.hasPointerCapture(event.pointerId))move(event);});
+ }
+ updateSettings(i);
+ schedule(i);
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)for(const i of playing.keys())stop(i);
+});
+
 function selectSection(){
-  const active=sections.findLast(section=>section.getBoundingClientRect().top<innerHeight*.35)??sections[0];
-  document.querySelectorAll('#contents a').forEach(a=>{
-    if(a.hash==='#'+active.id)a.setAttribute('aria-current','location');
-    else a.removeAttribute('aria-current');
-  });
+ const active=sections.findLast(section=>section.getBoundingClientRect().top<innerHeight*.35)??sections[0];
+ for(const link of document.querySelectorAll('#contents a')){
+   if(link.hash==='#'+active.id)link.setAttribute('aria-current','location');
+   else link.removeAttribute('aria-current');
+ }
 }
 window.addEventListener('scroll',selectSection,{passive:true});
 selectSection();
 new ResizeObserver(()=>document.documentElement.style.setProperty('--project-header-height',$('header').offsetHeight+'px')).observe($('header'));
-sync();schedule();

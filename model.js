@@ -5,6 +5,12 @@ export const norm = a => Math.hypot(...a);
 export const alpha = r => Math.exp(-3*(1-r));
 export const sigma = r => Math.sqrt(1-alpha(r)**2);
 
+export function componentIndex(target, count) {
+  if (target === 'left') return 0;
+  if (target === 'right') return count - 1;
+  return Math.max(0, Math.min(count - 1, Number(target) - 1));
+}
+
 export function statistics(x,r,c) {
   const a=alpha(r);
   const variance=sigma(r)**2+(a*c.spread)**2;
@@ -16,19 +22,38 @@ export function statistics(x,r,c) {
   const total=weights.reduce((s,w)=>s+w,0);
   const probabilities=weights.map(w=>w/total);
   const score=scores.reduce((s,v,i)=>add(s,scale(v,probabilities[i])),[0,0]);
-  const target=c.target==='left'?0:c.count-1;
-  const anchor=[c.region,.9];
-  // h(x) is the probability of an independent, synthetic Bernoulli response.
-  const d=sub(x,anchor);
-  const logH=-(norm(d)**2)/3;
-  return {score, guide:sub(scores[target],score), other:scale(d,-2/3),
+  const target=componentIndex(c.target,c.count);
+  const logProbabilities=log.map(v=>v-max-Math.log(total));
+  return {score,scores,probabilities,logProbabilities,
+    guide:sub(scores[target],score),
     logP:Math.log(total)+max-Math.log(c.count*2*Math.PI*variance),
-    logClass:log[target]-max-Math.log(total), logH, means};
+    logClass:logProbabilities[target],means};
+}
+
+export function guidanceTerms(x,r,c,m=statistics(x,r,c)) {
+  const conditions=c.conditions??[{type:'component',target:c.target,weight:c.weight}];
+  return conditions.map(condition=>{
+    let gradient;
+    let logProbability;
+    if(condition.type==='region'){
+      const distance=sub(x,condition.center);
+      const variance=condition.radius**2;
+      gradient=scale(distance,-1/variance);
+      logProbability=-(norm(distance)**2)/2/variance;
+    } else {
+      const index=componentIndex(condition.target,c.count);
+      gradient=sub(m.scores[index],m.score);
+      logProbability=m.logProbabilities[index];
+    }
+    return {...condition,gradient,logProbability,vector:scale(gradient,condition.weight)};
+  });
 }
 
 export function field(x,r,c) {
   const m=statistics(x,r,c);
-  return scale(add(x,add(m.score,add(scale(m.guide,c.weight),scale(m.other,c.extra??0)))),3);
+  const terms=guidanceTerms(x,r,c,m);
+  const guided=terms.reduce((score,term)=>add(score,term.vector),m.score);
+  return scale(add(x,guided),3);
 }
 
 export function integrate(start,end,nfe,c,method='heun',begin=0) {
@@ -65,9 +90,9 @@ export function acceleration(x,r,c) {
 export function startCloud(c,n=160) {
   let seed=c.seed;
   const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)+.5)/4294967296;
+  const sd=Math.hypot(sigma(0),alpha(0)*c.spread);
+  const means=statistics([0,0],0,c).means;
   return Array.from({length:n},()=>{
-    const a=alpha(0), sd=Math.hypot(sigma(0),a*c.spread);
-    const means=statistics([0,0],0,c).means;
     const m=means[Math.floor(random()*means.length)];
     const z=Math.sqrt(-2*Math.log(random())), phi=2*Math.PI*random();
     return add(m,scale([z*Math.cos(phi),z*Math.sin(phi)],sd));

@@ -35,3 +35,23 @@ test('seeded samples and trajectory derivatives are finite and reproducible',()=
   assert.ok(a.every(Number.isFinite));
   assert.ok(Number.isFinite(curvature));
 });
+
+test('each enabled condition contributes its own weighted gradient',()=>{
+  const conditions=[
+    {type:'component',target:'right',weight:1.7},
+    {type:'component',target:'left',weight:.8},
+    {type:'region',center:[.4,-.6],radius:.9,weight:1.2}
+  ];
+  const base=field(x,t,{...c,conditions:[]});
+  const joint=field(x,t,{...c,conditions});
+  const separate=conditions.map(condition=>sub(field(x,t,{...c,conditions:[condition]}),base));
+  for(let axis=0;axis<2;axis++){
+    assert.ok(Math.abs(joint[axis]-base[axis]-separate.reduce((sum,v)=>sum+v[axis],0))<1e-12);
+  }
+  const a=field(x,t,{...c,conditions:conditions.slice(0,2)});
+  const probabilities=statistics(x,t,c).probabilities;
+  const balanced=conditions.slice(0,2).map((condition,i)=>({...condition,weight:probabilities[1-i]}));
+  const b=field(x,t,{...c,conditions:balanced});
+  assert.ok(norm(sub(a,base))>.01);
+  assert.ok(norm(sub(b,base))<1e-12);
+});

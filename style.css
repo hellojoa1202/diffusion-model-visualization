@@ -314,3 +314,15 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 .guided-figures .legend i { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 5px; }
 .guided-figures .math-reading { margin-bottom: 9px; }
 .guided-figures .demo-settings details { margin: 0; }
+
+.guided-figures .guided-controls { align-items: start; gap: 10px 14px; }
+.guided-figures .guided-control { flex: 1 1 116px; min-width: min(106px, 100%); max-width: 185px; }
+.guided-figures .guided-control:has([data-play]) { flex: 0 1 auto; }
+.guided-figures .control-help { display: block; max-width: 17em; margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.guided-figures .condition-editor { min-width: 0; margin: 8px 0 0; padding: 5px 11px 0; border: 1px solid var(--line); }
+.guided-figures .condition-editor legend { font-size: 11px; font-weight: 650; padding: 0 5px; }
+.guided-figures .condition-editor .controls { margin: 0 0 8px; gap: 5px 12px; align-items: start; }
+.guided-figures .condition-editor[hidden], .guided-figures .guided-control[hidden] { display: none; }
+.guided-figures .condition-evidence { font-size: 11px; color: var(--muted); margin: 6px 0; }
+.guided-figures .figure-notes .math-reading { font-size: 13px; margin-top: 3px; line-height: 1.85; }
+.guided-figures .figure-notes .equation { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
