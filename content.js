@@ -22,8 +22,8 @@ export const extraFormulas=["<msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mo>∇<
 
 export const figTitles=[
  [['Unconditional trajectories · x,y,t','무조건부 입자 궤적 · x,y,t'],['Guided trajectories · x,y,t','조건부 입자 궤적 · x,y,t']],
- [['Classifier probability','군집 사후확률'],['Score and guidance vectors','Score와 유도 벡터']],
- [['Instantaneous tilted density','시각별 가중 밀도'],['Transported samples','ODE로 이동한 표본']],
+ [['Classifier posterior · 3D surface','분류기 사후확률 · 3D 곡면'],['Score and guidance vectors','Score와 유도 벡터']],
+ [['Instantaneous tilted density · 3D surface','순간 가중 밀도 · 3D 곡면'],['Transported samples','ODE로 이동한 표본']],
  [['Weighted condition directions','가중 조건 벡터'],['Single vs combined condition','단일·복합 조건의 표본']],
  [['Shared-start trajectories','같은 출발점의 시공간 궤적'],['Spatial Jacobian norm','공간 Jacobian 노름']],
  [['Solver trajectories','적분기별 궤적'],['Endpoint comparison','끝점 확대']],
