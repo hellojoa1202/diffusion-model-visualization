@@ -1,5 +1,5 @@
-import './geometry3d.js?v=guided-notes-20261209';
-import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale, alpha, sigma } from './model.js?v=guided-notes-20261209';
+import './geometry3d.js?v=extension-synthesis-20261209';
+import { statistics, guidanceTerms, field, integrate, acceleration, startCloud, norm, sub, add, scale, alpha, sigma } from './model.js?v=extension-synthesis-20261209';
 
 export const finish=.985;
 export const budgets=[8,12,16,24,32,48,64,96];
