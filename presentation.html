@@ -1,59 +1,182 @@
 <!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Guided Diffusion 기말 발표 자료">
-  <title>Guided Diffusion · 발표</title>
-  <style>
-    :root { color-scheme: light; font-family: system-ui, "Malgun Gothic", sans-serif; color: #183047; background: #eef3f7; }
-    * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-    .app { height: 100%; display: grid; grid-template-rows: 54px minmax(0, 1fr); }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; background: #fff; border-bottom: 1px solid #dce4ec; }
-    .title { min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .actions { display: flex; align-items: center; gap: 8px; }
-    a, button { border: 1px solid #c9d5e0; border-radius: 8px; padding: 8px 11px; color: #214a6b; background: #f7fafc; font: inherit; font-size: 12px; text-decoration: none; cursor: pointer; white-space: nowrap; }
-    a:hover, button:hover { background: #eaf2f8; }
-    main { min-height: 0; padding: 10px; }
-    iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 4px 18px #17334d14; }
-    @media (max-width: 600px) {
-      .app { grid-template-rows: 48px minmax(0, 1fr); }
-      header { padding: 0 8px; }
-      .title { font-size: 12px; }
-      .actions { gap: 5px; }
-      a, button { padding: 7px 8px; font-size: 11px; }
-      main { padding: 4px; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guided Diffusion · 발표 화면</title>
+<style>
+:root { font-family: system-ui, "Malgun Gothic", sans-serif; color: #19324a; background: #f3f6f9; }
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+#demo {
+  position: fixed; inset: 0; width: 100%; height: 100%; border: 0;
+  background: #fff; z-index: 0;
+}
+#demo[inert] { visibility: hidden; }
+#deck {
+  position: fixed; inset: 0; z-index: 1; display: grid;
+  grid-template-rows: minmax(0, 1fr); background: #fff;
+}
+#deck[data-view="window"] {
+  inset: auto; left: var(--left); top: var(--top);
+  width: var(--width); height: var(--height);
+  min-width: 360px; min-height: 260px;
+  grid-template-rows: 34px minmax(0, 1fr) 40px;
+  border: 1px solid #aebfce; border-radius: 10px;
+  box-shadow: 0 12px 36px #142b403d, 0 2px 8px #142b4020;
+  overflow: hidden;
+}
+#drag-bar {
+  display: none; align-items: center; padding: 0 12px;
+  background: #f2f6fa; border-bottom: 1px solid #dce4ec;
+  color: #314b64; font-size: 12px; font-weight: 650;
+  cursor: grab; touch-action: none; user-select: none;
+}
+#deck[data-view="window"] #drag-bar { display: flex; }
+#drag-bar:active { cursor: grabbing; }
+#slide-area { min-width: 0; min-height: 0; background: #fff; overflow: hidden; }
+#office-view { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+#controls {
+  position: absolute; right: 14px; bottom: 14px;
+  display: flex; align-items: center; justify-content: flex-end;
+  pointer-events: none;
+}
+#deck[data-view="window"] #controls {
+  position: relative; inset: auto; min-height: 0;
+  padding-right: 8px; border-top: 1px solid #dce4ec;
+  background: #f8fafc;
+}
+button {
+  display: grid; place-items: center; width: 42px; height: 42px;
+  border: 1px solid #aec2d3; border-radius: 10px;
+  background: #ffffffed; color: #214a6b;
+  font: 26px/1 system-ui, sans-serif; cursor: pointer;
+  box-shadow: 0 2px 8px #18334a20; pointer-events: auto;
+  touch-action: manipulation;
+}
+button:hover { background: #eaf2f8; }
+button:focus-visible, #drag-bar:focus-visible { outline: 2px solid #3182bd; outline-offset: 2px; }
+#deck[data-view="window"] #view-mode { width: 34px; height: 32px; font-size: 22px; }
+#resize-grip {
+  display: none; position: absolute; z-index: 3; left: 0; bottom: 0;
+  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; cursor: nesw-resize;
+  touch-action: none; pointer-events: auto;
+}
+#deck[data-view="window"] #resize-grip { display: block; }
+#resize-grip::before, #resize-grip::after {
+  content: ""; position: absolute; left: 5px; bottom: 5px;
+  width: 15px; height: 1px; background: #69849c; transform: rotate(-45deg);
+}
+#resize-grip::after { left: 6px; bottom: 6px; width: 8px; }
+@media (max-width: 600px) {
+  #deck[data-view="window"] { min-width: 280px; min-height: 220px; }
+  button { width: 38px; height: 38px; }
+}
+</style>
 </head>
 <body>
-  <div class="app">
-    <header>
-      <div class="title">Guided Diffusion 기말 발표</div>
-      <nav class="actions" aria-label="발표 도구">
-        <a href="./guided-diffusion.pptx" download>원본 PPT</a>
-        <button id="fullscreen" type="button">전체 화면</button>
-      </nav>
-    </header>
-    <main id="viewer">
-      <iframe id="powerpoint" title="PowerPoint 발표 자료" allowfullscreen></iframe>
-    </main>
+<iframe id="demo" title="Guided Diffusion 시연 웹"
+  src="https://hellojoa1202.github.io/diffusion-model-visualization/English%20ver/"
+  inert aria-hidden="true" tabindex="-1"></iframe>
+<section id="deck" aria-label="PowerPoint 발표 자료" data-view="full">
+  <header id="drag-bar" tabindex="-1" title="드래그해서 PPT 창 이동">PPT · 드래그해 창 이동</header>
+  <main id="slide-area">
+    <iframe id="office-view" title="원본 PowerPoint" allowfullscreen></iframe>
+  </main>
+  <div id="controls">
+    <button id="view-mode" type="button" aria-label="PPT를 작은 창으로 줄이고 시연 웹 보기"
+      title="PPT를 작은 창으로 줄이기">↖</button>
   </div>
-  <script>
-    "use strict";
-    const pptUrl = new URL("./guided-diffusion.pptx", location.href).href;
-    const officeUrl = "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(pptUrl);
-    document.getElementById("powerpoint").src = officeUrl;
-    document.getElementById("fullscreen").addEventListener("click", async () => {
-      const viewer = document.getElementById("viewer");
-      try {
-        if (!document.fullscreenElement) await viewer.requestFullscreen();
-        else await document.exitFullscreen();
-      } catch {
-        window.open(officeUrl, "_blank", "noopener");
-      }
-    });
-  </script>
+  <button id="resize-grip" type="button" aria-label="PPT 창 크기 조절"
+    title="왼쪽 아래 모서리를 드래그해 크기 조절" tabindex="-1"></button>
+</section>
+<script>
+"use strict";
+const deck = document.getElementById("deck");
+const demo = document.getElementById("demo");
+const viewer = document.getElementById("office-view");
+const modeButton = document.getElementById("view-mode");
+const dragBar = document.getElementById("drag-bar");
+const resizeGrip = document.getElementById("resize-grip");
+const pptUrl = new URL("./guided-diffusion.pptx", location.href).href;
+viewer.src = "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(pptUrl);
+
+function setView(view) {
+  deck.dataset.view = view;
+  const compact = view === "window";
+  demo.inert = !compact;
+  demo.setAttribute("aria-hidden", String(!compact));
+  modeButton.textContent = compact ? "↘" : "↖";
+  modeButton.setAttribute("aria-label", compact
+    ? "PPT를 다시 전체 화면으로 보기"
+    : "PPT를 작은 창으로 줄이고 시연 웹 보기");
+  modeButton.title = compact ? "PPT를 다시 전체 화면으로" : "PPT를 작은 창으로 줄이기";
+}
+modeButton.addEventListener("click", () => {
+  if (deck.dataset.view === "full") {
+    const w = Math.min(window.innerWidth * 0.62, 900);
+    const h = Math.min(window.innerHeight * 0.62, 600);
+    deck.style.setProperty("--left", "24px");
+    deck.style.setProperty("--top", "24px");
+    deck.style.setProperty("--width", w + "px");
+    deck.style.setProperty("--height", h + "px");
+    setView("window");
+  } else {
+    setView("full");
+  }
+});
+
+let drag = null;
+dragBar.addEventListener("pointerdown", event => {
+  if (event.button !== 0) return;
+  const r = deck.getBoundingClientRect();
+  drag = { x: event.clientX, y: event.clientY, left: r.left, top: r.top };
+  dragBar.setPointerCapture(event.pointerId);
+});
+dragBar.addEventListener("pointermove", event => {
+  if (!drag) return;
+  const r = deck.getBoundingClientRect();
+  const left = Math.max(0, Math.min(window.innerWidth - r.width, drag.left + event.clientX - drag.x));
+  const top = Math.max(0, Math.min(window.innerHeight - r.height, drag.top + event.clientY - drag.y));
+  deck.style.setProperty("--left", left + "px");
+  deck.style.setProperty("--top", top + "px");
+});
+dragBar.addEventListener("pointerup", () => { drag = null; });
+dragBar.addEventListener("pointercancel", () => { drag = null; });
+
+let resize = null;
+resizeGrip.addEventListener("pointerdown", event => {
+  if (event.button !== 0) return;
+  const r = deck.getBoundingClientRect();
+  resize = { x: event.clientX, y: event.clientY, left: r.left, width: r.width, height: r.height };
+  resizeGrip.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+resizeGrip.addEventListener("pointermove", event => {
+  if (!resize) return;
+  const dx = event.clientX - resize.x;
+  const dy = event.clientY - resize.y;
+  const minWidth = window.innerWidth <= 600 ? 280 : 360;
+  const width = Math.max(minWidth, Math.min(window.innerWidth, resize.width - dx));
+  const height = Math.max(window.innerWidth <= 600 ? 220 : 260, Math.min(window.innerHeight, resize.height + dy));
+  const left = Math.max(0, Math.min(window.innerWidth - width, resize.left + resize.width - width));
+  deck.style.setProperty("--left", left + "px");
+  deck.style.setProperty("--width", width + "px");
+  deck.style.setProperty("--height", height + "px");
+});
+resizeGrip.addEventListener("pointerup", () => { resize = null; });
+resizeGrip.addEventListener("pointercancel", () => { resize = null; });
+
+window.addEventListener("resize", () => {
+  if (deck.dataset.view !== "window") return;
+  const r = deck.getBoundingClientRect();
+  const left = Math.max(0, Math.min(window.innerWidth - r.width, r.left));
+  const top = Math.max(0, Math.min(window.innerHeight - r.height, r.top));
+  deck.style.setProperty("--left", left + "px");
+  deck.style.setProperty("--top", top + "px");
+});
+</script>
 </body>
 </html>
