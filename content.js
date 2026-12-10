@@ -110,8 +110,8 @@ export const chapters = [
       "같은 출발점에서 갈라지는 경로"
     ],
     purpose: [
-      "The blue and red paths start from the same point in the noisy plane. The blue path follows the mixture score, while the red path adds a preference for the selected cluster. During playback, the two dots occupy one horizontal time slice, so their separation shows when the condition begins to change the particle’s position. Changing the target lets you compare which way the same starting point moves.",
-      "파란 경로와 빨간 경로는 잡음이 큰 시점의 같은 위치에서 출발합니다. 파란 경로는 혼합분포의 score를 따라가고, 빨간 경로에는 선택한 군집의 선호가 더해집니다. 재생하면 두 점이 같은 높이의 시간 단면 위에서 움직이므로, 조건을 준 경로가 언제 어느 쪽으로 갈라지는지 볼 수 있습니다. 출발점을 그대로 두고 목표 군집을 바꾸면 도착 방향도 비교할 수 있습니다."
+      "Both paths use the same initial position $x(0)$ at generation time $r=0$. Blue follows the probability flow ODE with the unconditional mixture score. Red follows the ODE with a weighted class gradient added to that score. The colored dots lie on one horizontal time slice, so they compare positions at the same generation time.",
+      "두 경로는 생성 시각 $r=0$에서 같은 초기 위치 $x(0)$를 사용합니다. 파란 경로는 무조건부 혼합분포의 score를 넣은 확률 흐름 ODE를 따르고, 빨간 경로는 그 score에 군집 조건의 가중 기울기를 더한 ODE를 따릅니다. 두 색 점은 같은 높이의 시간 단면 위에 있어 같은 생성 시각의 위치를 비교할 수 있습니다."
     ],
     plot: [
       "Probability flow paths in 3D space–time",
@@ -122,13 +122,13 @@ export const chapters = [
       "출발점을 고정하고 목표 군집을 오른쪽에서 왼쪽으로 바꾸면 같은 시각의 빨간 점이 어느 쪽으로 이동하는지 볼 수 있습니다. 강도를 0으로 두면 전체 구간에서 두 점이 겹치고 아래의 거리도 0이 됩니다. 추가 설정의 좌표 슬라이더로도 같은 출발점을 옮길 수 있습니다."
     ],
     evidence: [
-      "At $r=0.820$, the default start gives a gap of 1.778 from the base path for the right target and 0.916 for the left target. The two target runs use the same start and strength, so changing the class term in the score accounts for the different positions. This is how a target steers generation from fixed initial noise. It changes the velocity the particle follows before it reaches the endpoint. The gray contours show the base density on the slice.",
-      "기본 출발점에서 $r=0.820$의 단면을 보면 기본 경로와의 거리가 오른쪽 군집을 목표로 할 때 1.778, 왼쪽 군집을 목표로 할 때 0.916입니다. 두 경우의 출발점과 강도가 같으므로 이 차이는 속도장에 들어가는 score의 조건 항을 바꾼 효과입니다. 같은 초기 잡음에서도 목표를 정하면 생성 중간부터 입자가 따르는 속도장을 바꿔 경로를 제어할 수 있습니다. 회색 등고선은 비교하는 시각의 기본 밀도를 나타냅니다."
+      "At the default initial position and $r=0.820$, the distance to the base path is 1.778 for the right target and 0.916 for the left target. The initial position and strength are fixed. The changed class term enters the ODE through the score and gives a different velocity field. This example shows that two such fields can give different trajectories from the same initial position. The contours show the unconditional density on the slice.",
+      "기본 초기 위치에서 $r=0.820$의 단면을 보면 기본 경로와의 거리는 오른쪽 군집을 목표로 할 때 1.778, 왼쪽 군집을 목표로 할 때 0.916입니다. 초기 위치와 강도를 고정했으므로 달라진 항은 목표 군집에 따른 score 보정입니다. 이 항이 ODE의 속도장에 들어가므로 초기 위치가 같아도 서로 다른 속도장을 적분하면 다른 경로를 얻을 수 있습니다. 회색 등고선은 이 시각의 무조건부 밀도입니다."
     ],
     formula: tex`\begin{gathered}\frac{\mathrm{d}x}{\mathrm{d}r}=v(x,r)\\ v(x,r)=3[x+s_g(x,r)]\end{gathered}`,
     note: [
-      "The height is generation time r. In the blue run the score $s_g$ equals the base score $s$. The red run uses the same drift term and adds a weighted class gradient to the score. The factor 3 follows from the variance preserving schedule after reversing the lecture’s time coordinate.",
-      "높이는 생성 시각 r입니다. 파란 경로의 $s_g$는 기본 score $s$이고, 빨간 경로는 같은 drift에 조건 기울기를 더한 score를 사용합니다. 계수 3은 분산 보존 잡음 스케줄을 강의의 정방향 시계에서 생성 시계로 옮기면 나옵니다."
+      "The blue run uses $s_g=s$. The red run uses $s_g=s+\\omega\\nabla_x\\log p_r(c\\mid x)$ with the same drift. The factor 3 follows from reversing time in this variance-preserving schedule. Here $x(0)$ is the initial position in the generation clock $r$, corresponding to $t=1$ in forward time. The lecture’s forward-time $x_0$ is the data at $t=0$.",
+      "파란 경로는 $s_g=s$, 빨간 경로는 같은 drift에 $s_g=s+\\omega\\nabla_x\\log p_r(c\\mid x)$를 사용합니다. 계수 3은 이 분산 보존 스케줄에서 시간을 뒤집어 얻습니다. 이 그림의 $x(0)$은 생성 시각 $r=0$의 초기 위치이고, 정방향 시각 $t=1$에 대응합니다. 강의의 정방향 표기 $x_0$는 $t=0$의 데이터입니다."
     ]
   },
   {
@@ -154,8 +154,8 @@ export const chapters = [
     ],
     formula: tex`\begin{gathered}G=\nabla_x\log p_r(c\mid x)\\ s_g=s+\omega G\end{gathered}`,
     note: [
-      "The blue arrow is the base score. The red arrow starts at its tip and adds $\\omega G$. The green dashed arrow joins the probe to the combined tip. Bayes’ rule makes $s_g$ the exact class conditional score at $\\omega=1$. Multiplying by a larger $\\omega$ extends the same correction at a fixed probe.",
-      "파란 기본 score의 끝에 빨간 $\\omega G$가 이어지고, 관측점에서 그 합의 끝까지가 초록 점선입니다. Bayes 정리에 따라 $\\omega=1$이면 합성 score가 정확한 군집 조건부 score와 같습니다. 관측점을 고정한 채 $\\omega$를 키우면 같은 방향의 보정이 길어집니다."
+      "The red $\\omega G$ starts at the tip of the blue base score, and the green dashed arrow gives the guided score $s_g$. The demo computes the class posterior directly from the mixture. With this exact posterior, Bayes’ rule gives the exact conditional score at $\\omega=1$. Weights above one extrapolate in the direction $G$.",
+      "파란 기본 score의 끝에 빨간 $\\omega G$가 이어지고, 초록 점선은 합성한 guided score $s_g$입니다. 이 모형은 군집 사후확률을 혼합분포에서 직접 계산합니다. 이 정확한 사후확률을 쓰면 Bayes 정리에 따라 $\\omega=1$에서 $s_g$가 조건부 score와 일치합니다. 강도가 1보다 크면 같은 방향 $G$로 더 연장됩니다."
     ]
   },
   {
@@ -176,8 +176,8 @@ export const chapters = [
       "시작 시각이 0이면 두 실험의 속도장과 도착점 분포가 일치합니다. 유도 강도가 양수일 때 오른쪽의 시작을 늦추면 유도 구간이 짧아집니다. 밀도 지도에서는 점선으로 표시한 목표 영역 경계 양쪽에 도착점이 얼마나 모이는지 볼 수 있고, 3D 표면에서는 같은 밀도를 높이로 읽을 수 있습니다. 두 보기 모두 밀도 눈금을 0~2로 고정합니다."
     ],
     evidence: [
-      "Both runs use 64 Heun steps on one time grid and count all endpoints with $p_r(c\\mid x)>0.5$, including those outside the plot. At strength 0.60, the default early and delayed schedules put 118 and 80 of the same 128 starts in the target region. The final field is the same in both runs. The extra density on the opposite side of the delayed map reflects the earlier interval in the base field. To control the endpoint distribution, the onset matters alongside the strength because the samples accumulate displacement throughout the run.",
-      "두 실험은 같은 시간 격자에서 Heun 64스텝을 쓰고, 그림 범위 밖까지 포함해 $p_r(c\\mid x)>0.5$인 도착점을 셉니다. 강도 0.60을 처음부터 적용하면 118개, 기본 설정처럼 늦게 적용하면 80개가 같은 128개 출발점에서 목표 영역에 도착합니다. 마지막 속도장은 같고 오른쪽 그림에는 그 전에 기본 속도장을 따라간 효과가 남아 있습니다. 도착 분포는 생성 구간 전체에 걸쳐 결정되므로, 결과를 제어하려면 강도와 시작 시각을 함께 정해야 합니다."
+      "Both runs use the same 128 initial positions and 64 Heun steps on a common time grid. The count includes all endpoints with $p_r(c\\mid x)>0.5$ at $r=0.985$, even those outside the plot. With strength 0.60, the early and delayed schedules give counts of 118 and 80. This difference in the empirical endpoint clouds comes from integrating different fields before the switch, although the runs use the same field near the end.",
+      "두 실험은 같은 초기 위치 128개와 같은 시간 격자의 Heun 64스텝을 씁니다. $r=0.985$에서 $p_r(c\\mid x)>0.5$인 도착점을 그림 범위 밖까지 포함해 셉니다. 강도 0.60을 처음부터 적용하면 118개, 늦게 적용하면 80개입니다. 도착 직전의 속도장은 같지만 적용을 시작하기 전 구간에서 적분한 속도장이 다르므로, 수치 적분으로 얻은 도착 표본 분포에도 차이가 생길 수 있습니다."
     ],
     formula: tex`\begin{gathered}s_g=s+w(r)\,\nabla_x\log p_r(c\mid x)\\
     w(r)=\begin{cases}0&r<r_{\mathrm{on}}\\ \omega&r\ge r_{\mathrm{on}}\end{cases}\end{gathered}`,
@@ -205,7 +205,7 @@ export const chapters = [
     ],
     evidence: [
       "The length ratio quantifies local cancellation. Adding the left preference brings that ratio to 21% at the default probe. Both guided presets put all 96 endpoints on the right, while their RMS shifts from the base paths are 2.39 and 2.15. The target-region count measures how many samples finish on the target side of the boundary. The endpoint plot and paired RMS shift reveal effects of the combined conditions on where those samples settle within the region.",
-      "왼쪽 조건을 더했을 때 합성 벡터의 비율이 21%로 작아지는 것은 관측점에서 방향이 서로 상쇄된 결과입니다. 두 설정 모두 96개가 오른쪽에 도착하며, 기본 경로 대비 RMS 이동량은 2.39와 2.15입니다. 도착률은 경계의 목표 영역 쪽에서 경로를 마친 표본의 비율입니다. 조건을 합친 효과가 영역 안의 어느 위치에 나타나는지는 도착점의 배치와 같은 출발점에서 짝지어 잰 이동량까지 함께 봐야 알 수 있습니다."
+      "결합 선호의 로그 기울기는 각 선호 함수의 로그 기울기를 가중합한 값입니다. 왼쪽 조건을 더했을 때 합성 벡터의 비율이 21%로 작아지는 것은 관측점에서 방향이 서로 상쇄된 결과입니다. 두 설정 모두 96개가 오른쪽에 도착하며, 기본 경로 대비 RMS 이동량은 2.39와 2.15입니다. 위치 하나의 벡터 합과 전체 속도장을 적분한 도착점의 차이를 각각 보여줍니다."
     ],
     formula: tex`\Delta s=\sum_i\omega_i\nabla_x\log h_i(x,r)`,
     note: [
@@ -231,8 +231,8 @@ export const chapters = [
       "오른쪽 확대 그림의 두 끝점은 모두 $r+h$에 도착합니다. 그 사이의 거리가 한 스텝 오차입니다. 시각을 바꾸면 아래 그래프에서 실제 거리와 가속도로 추정한 값이 경로를 따라 어떻게 커지고 작아지는지 볼 수 있습니다. 아래 버튼은 같은 점·시각·속도장·스텝 간격을 6번으로 옮깁니다."
     ],
     evidence: [
-      "With step length 0.14, moving the step start from $r=0.690$ to $r=0.800$ nearly doubles the measured gap on the default path. Direction and speed can both change over a step, and the dashed Taylor estimate uses the starting acceleration to approximate their effect on the endpoint. The measured curve points to intervals where smaller steps can help control the local Euler error.",
-      "기본 경로에서 스텝 길이를 0.14로 두고 출발 시각을 $r=0.690$에서 $r=0.800$으로 옮기면 측정한 오차가 거의 두 배가 됩니다. 한 스텝 안의 방향과 속력 변화가 모두 끝점 오차에 영향을 주며, Taylor 점선은 그 효과를 시작점의 가속도로 근사합니다. 실선에서 오차가 큰 구간을 찾으면 같은 수준의 한 스텝 정확도를 내려면 어디에서 간격을 더 줄여야 할지 판단할 수 있습니다."
+      "With step length 0.14, moving the step start from $r=0.690$ to $r=0.800$ nearly doubles the measured gap on the default guided path. The dashed curve estimates the gap using the magnitude of the leading term Euler omits, $\\tfrac12 h^2\\|\\ddot{x}\\|$. The solid curve compares each Euler step with refined Heun and reveals where the initial velocity is a weaker approximation over the interval.",
+      "기본 설정의 조건 보정 경로에서 스텝 길이를 0.14로 두고 시작 시각을 $r=0.690$에서 $r=0.800$으로 옮기면 한 스텝 오차가 거의 두 배가 됩니다. Taylor 점선은 Euler가 생략하는 첫 항의 크기 $\\tfrac12 h^2\\|\\ddot{x}\\|$로 이 거리를 근사합니다. 실선은 정밀 Heun 결과와 비교해 잰 거리로, 시작 속도만 사용하는 근사가 어느 구간에서 오차가 큰지 보여줍니다."
     ],
     formula: tex`\ddot{x}=\partial_r v+(\partial_x v)v`,
     note: [
@@ -254,8 +254,8 @@ export const chapters = [
       "한 스텝 계산 과정과 끝점 오차"
     ],
     guide: [
-      "Euler follows the initial slope. Heun first uses that slope to predict a trial point and evaluates a second slope there. DPM-Solver-1 scales the state by the analytic linear update and then adds a correction based on the starting noise estimate. When changing the step length, compare the numeric errors because the right panel adjusts its magnification.",
-      "Euler는 시작점의 기울기를 그대로 따릅니다. Heun은 그 기울기로 시험점을 예측한 뒤 도착 시각의 기울기를 한 번 더 계산합니다. DPM-Solver-1은 선형항에 따른 이동을 먼저 계산하고, 시작점에서 구한 잡음 추정값으로 보정합니다. 스텝 간격을 바꾸면 오른쪽 그림의 확대율도 달라지므로 설정 사이의 오차는 숫자로 비교할 수 있습니다."
+      "Euler uses the velocity at the start. Heun predicts a trial point at the end and averages the velocities at the start and trial point. DPM-Solver-1 integrates the linear term analytically and approximates the noise prediction in the integral by its value at the start, obtained from the score. When changing the step length, compare the numeric errors because the right panel adjusts its magnification.",
+      "Euler는 시작 위치의 속도를 씁니다. Heun은 Euler로 도착 시각의 시험점을 예측한 뒤 시작점과 시험점에서 평가한 두 속도를 평균합니다. DPM-Solver-1은 선형항을 해석적으로 적분하고, 적분식 안의 잡음 예측을 시작점의 score에서 환산한 값으로 고정합니다. 스텝 간격을 바꾸면 오른쪽 그림의 확대율도 달라지므로 설정 사이의 오차는 숫자로 비교할 수 있습니다."
     ],
     evidence: [
       "Carry over the step at $r=0.800$ from experiment 05. DPM-Solver-1 and Euler each evaluate the field once, and DPM-Solver-1 lands closer to the reference on this interval. Heun also lands closer than Euler and uses two evaluations. The two one-evaluation results show how an update that uses the ODE’s linear structure can improve accuracy at the same evaluation cost for a step. Experiment 07 compares the cost across full runs.",
@@ -314,8 +314,8 @@ export const chapters = [
       "선호 전시실을 고정한 채 안내 지점 선호를 켜고 재생하면, 생성 중간에 속도장이 달라지면서 굵은 두 경로의 현재 위치가 떨어지는 모습을 볼 수 있습니다. 전시실 숫자는 현재 시각에 사각형 구역 안에 있는 표본 수입니다. 속도장 방향과 위치 산포는 경로 그림 아래를 펼치면 볼 수 있습니다."
     ],
     evidence: [
-      "The green curve measures the RMS of 48 paired position gaps with and without the desk, using refined Heun for both. The red curve compares the selected solver with refined Heun for the current field. With Gallery B at $r=0.800$, switching off the desk takes the green gap to zero and leaves the red gap at 0.0331. The two comparisons distinguish choosing the desired route through guidance from calculating that route accurately with a solver.",
-      "초록 곡선은 안내 데스크 선호를 넣고 뺀 두 정밀 경로를 같은 출발점끼리 짝지어 위치 차이 48개의 RMS를 구합니다. 빨간 곡선은 현재 조건을 고정하고 선택한 적분기와 정밀 Heun을 비교합니다. 전시실 B와 $r=0.800$에서 데스크 선호를 끄면 초록 값은 0이 되고 빨간 값은 0.0331이 남습니다. 두 값을 함께 보면 원하는 동선을 만들기 위해 조건을 조정하는 일과, 그 동선을 정확히 계산하기 위해 적분기를 조정하는 일을 구분할 수 있습니다."
+      "The green curve uses refined Heun for both fields and measures the RMS of the 48 paired position differences with and without the desk. The red curve fixes the current field and compares the selected solver with refined Heun. With Gallery B at $r=0.800$, switching off the desk makes the two fields in the green comparison identical and leaves the red gap at 0.0331. The two curves separate changes in the ODE’s velocity field from numerical errors in solving that ODE.",
+      "초록 곡선은 두 속도장을 모두 정밀 Heun으로 적분하고, 데스크 조건을 넣고 뺀 위치 차이 48개의 RMS를 구합니다. 빨간 곡선은 현재 속도장을 고정하고 선택한 적분기와 정밀 Heun을 비교합니다. 전시실 B와 $r=0.800$에서 데스크 선호를 끄면 초록 곡선의 비교에 쓰이는 두 속도장이 같아지고 빨간 값은 0.0331이 남습니다. 두 곡선을 통해 ODE의 속도장을 바꾼 효과와 그 ODE를 수치적으로 풀 때 생기는 오차를 구분할 수 있습니다."
     ],
     formula: tex`\begin{gathered}v=3[x+s+\Delta s]\\ \Delta s=\omega\nabla_x\log p_r(c\mid x)\\ {}+\lambda(r)\nabla_x\log h(x)\end{gathered}`,
     note: [
