@@ -84,7 +84,7 @@ const secondFig={
   1:['Score vectors at the probe','관측점에서의 score 벡터 합성'],
   4:['Two endpoints at the same time','같은 시각에 도착한 두 점'],
   2:['Delayed guidance','선택한 시각부터 유도'],
-  3:['Endpoints from shared noise','같은 초기 잡음에서 나온 도착점'],
+  3:['Endpoints from shared initial positions','같은 초기 위치에서 나온 도착점'],
   5:['Endpoint error, magnified','정밀 기준점 주변의 오차 확대'],
   6:['Error along the same generation run','생성 시간에 따른 위치 오차'],
   7:['Paired position gaps over time','생성 시각에 따른 두 위치 차이']
@@ -185,8 +185,8 @@ $('#main').innerHTML='<div class="opening"><h1>'+t(...title)+'</h1><p class="int
  researchQuestions.map(item=>'<li><a href="#s'+item.start+'"><span class="question-range">'+t(...item.range)+
  '<span aria-hidden="true">↗</span></span><h3>'+t(...item.title)+'</h3><p>'+t(...item.body)+'</p></a></li>').join('')+
  '</ol></div><div class="model-setup"><h2>'+t('Common experimental setup','실험의 공통 기준')+'</h2><p>'+
- typeset(t('The model adds Gaussian noise to an equally weighted mixture of two Gaussians. Its density, score and class probabilities are available analytically. The lecture uses forward noise time $t$. Here $r=1-t$ increases from the noisy starting time $r=0$ to the displayed endpoint $r=0.985$. Condition comparisons share initial positions, and each solver is compared with a finer Heun solution of its own field.',
- '두 가우시안 성분이 같은 비율로 섞인 분포에 가우시안 잡음을 더합니다. 밀도, score, 군집 사후확률은 혼합분포에서 직접 계산합니다. 강의의 정방향 잡음 시각 $t$를 $r=1-t$로 뒤집어 생성 시각을 표시합니다. 잡음이 큰 $r=0$에서 시작해 $r=0.985$까지 계산합니다. 조건끼리는 같은 출발점에서 비교하고, 적분기 오차는 같은 속도장을 더 촘촘히 푼 Heun 결과를 기준으로 잽니다.'))+
+ typeset(t('The model adds Gaussian noise to an equally weighted mixture of two Gaussians. Its density, score and class probabilities are available analytically. Generation reverses normalized forward time through $r=1-t$. The paired paths use the same initial position $x(0)$ at $r=0$, corresponding to forward time $t=1$. Each solver is compared with a finer Heun solution of the same field up to $r=0.985$.',
+ '두 가우시안 성분이 같은 비율로 섞인 분포에 가우시안 잡음을 더합니다. 밀도, score, 군집 사후확률은 혼합분포에서 직접 계산합니다. 정규화한 정방향 시각을 $r=1-t$로 뒤집어 생성 시각을 표시합니다. 경로 비교는 생성 시각 $r=0$의 같은 초기 위치 $x(0)$에서 시작하며, 이 시각은 정방향의 $t=1$에 해당합니다. 적분기 오차는 같은 속도장을 $r=0.985$까지 더 촘촘히 계산한 Heun 결과를 기준으로 잽니다.'))+
  '</p></div></div>'+chapters.map(section).join('')+
  '<footer><details class="demo-settings"><summary>'+t('References and implementation','출처와 구현 방법')+
  '</summary><ul><li>Lecture 3 — Score SDE and Probability Flow ODE</li><li>Lecture 6 — Guidance and Controllable Generation</li><li>Lecture 7 — Sophisticated Solvers for Fast Sampling</li>'+
@@ -195,7 +195,7 @@ $('#main').innerHTML='<div class="opening"><h1>'+t(...title)+'</h1><p class="int
  '<li>Lu et al. (2022), <a href="https://arxiv.org/abs/2206.00927">DPM-Solver</a></li>'+
  '<li>'+t('Course visualization example','수업에서 제공한 시각화 예시')+
  ' · <a href="https://the-principles-of-diffusion-models.github.io/#/blog">Tracing the Principles Behind Modern Diffusion Models</a></li></ul><p>'+
- t('Analytic mixture and posteriors, seeded noise samples, browser-side numerical integration. Codex assisted with implementation and verification.',
+ t('Analytic mixture and posteriors, seeded initial samples, browser-side numerical integration. Codex assisted with implementation and verification.',
  '해석적 혼합분포와 사후확률, 고정 시드 초기 표본, 브라우저 내 수치 적분. 구현과 검증에 Codex 활용.')+
  '</p></details></footer>';
 
