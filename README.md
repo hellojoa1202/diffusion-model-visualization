@@ -7,6 +7,7 @@
 Information System Laboratory, Seoul National University
 
 🔗 **[Interactive project on GitHub Pages](https://hellojoa1202.github.io/diffusion-model-visualization/English%20ver/)**
+🎤 **https://hellojoa1202.github.io/diffusion-model-visualization/presentation.html?v=b18a6d2**
 
 ### 0. Abstract
 
