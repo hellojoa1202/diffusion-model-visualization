@@ -8,8 +8,8 @@ export const lectureNotes = [
         title: ["The noisy mixture and the generation clock","잡음이 섞인 혼합분포와 생성 시계"],
         equations: [tex`\begin{aligned} X_r&=\alpha_r X_{\mathrm{data}}+\sigma_r\varepsilon\\ \alpha_r&=e^{-3(1-r)},\qquad \sigma_r^2=1-\alpha_r^2 \end{aligned}`],
         text: [
-          "The lecture’s forward time adds noise, and $r=1-t$ reverses that clock. As $r$ increases the signal coefficient grows and the noise variance falls. The noisy marginal is a mixture whose component centers shrink by $\\alpha_r$ and whose component variance is the sum of the scaled data variance and the noise variance. The multi-particle runs start from this mixture at $r=0$ and end at $r=0.985$.",
-          "강의의 정방향 시간은 잡음을 더하는 방향입니다. $r=1-t$로 시계를 뒤집으면 $r$이 증가할 때 신호 계수는 커지고 잡음 분산은 줄어듭니다. 잡음이 섞인 혼합분포에서는 각 성분의 중심에 $\\alpha_r$가 곱해지고, 성분 분산에는 축소된 데이터 분산과 새 잡음 분산이 함께 들어갑니다. 여러 입자를 비교하는 실험은 $r=0$의 이 혼합분포에서 시작해 $r=0.985$까지 계산합니다."
+          "The lecture’s $x_0$ is a data sample at forward time $t=0$, denoted by $X_{\\mathrm{data}}$ above. The generation clock $r=1-t$ starts at forward time $t=1$ in this normalized schedule. The paired-path experiment fixes the initial position $x(0)$ at $r=0$. Ensemble runs sample initial positions from the mixture marginal at $r=0$ and integrate to $r=0.985$.",
+          "강의의 $x_0$는 정방향 시각 $t=0$의 데이터 표본으로, 위 식의 $X_{\\mathrm{data}}$에 해당합니다. 이 스케줄은 정방향 시각을 $[0,1]$로 정규화하고 $r=1-t$로 뒤집습니다. 경로 두 개를 비교할 때는 $r=0$의 초기 위치 $x(0)$를 고정하고, 여러 입자를 비교할 때는 $r=0$의 혼합 주변분포에서 초기 위치를 뽑아 $r=0.985$까지 적분합니다."
         ]
       },
       {
@@ -50,8 +50,8 @@ export const lectureNotes = [
         title: ["Density at a fixed time","한 시점에서 정의한 재가중 밀도"],
         equations: [tex`\widetilde p_r(x)\ \propto\ p_r(x)\,p_r(c\mid x)^{w(r)}`],
         text: [
-          "At a fixed $r$, the spatial log gradient of this density is the guided score, because the normalizer depends on time and the class but not on position. For the guided ODE to trace that family of tilted densities, the starting law must match its starting tilt and the family must satisfy the forward Fokker–Planck equation. A constant unit class weight gives the exact conditional family. The panels instead start both runs with samples from the same unconditional marginal, and an arbitrary weight or onset can give a different transported law.",
-          "시각 $r$을 고정하면 이 밀도의 정규화 상수는 위치와 무관합니다. 따라서 로그 밀도를 위치로 미분하면 유도 score가 나옵니다. 유도 ODE의 표본 분포가 이 재가중 밀도를 시간에 따라 따르려면 출발 분포가 처음의 재가중 밀도와 같고, 밀도 가족이 정방향 Fokker–Planck 방정식을 만족해야 합니다. 전 구간에서 군집 강도가 1이면 정확한 조건부 밀도 가족을 얻습니다. 두 그림은 동일한 무조건부 초기 표본에서 출발하므로, 실제 수송 분포는 강도와 시작 시점에 따라 달라질 수 있습니다."
+          "At a fixed $r$, the normalizer is constant in position, so this tilt has the guided score. Exact transport of the tilted family requires a matched initial law and forward Fokker–Planck compatibility. For exact class guidance with $w(r)=1$ throughout, the tilt is the conditional marginal, and starting from its conditional law at $r=0$ gives that family under exact ODE integration. The panels use shared initial positions from the unconditional marginal and display density estimates of the numerically integrated endpoints at $r=0.985$.",
+          "시각 $r$을 고정하면 정규화 상수가 위치와 무관하므로 재가중 밀도의 로그 기울기가 guided score입니다. 시간에 따라 이 밀도 가족을 정확히 따르려면 초기 분포가 일치하고 그 가족이 정방향 Fokker–Planck 방정식을 만족해야 합니다. 정확한 군집 사후확률에 전 구간 $w(r)=1$을 적용한 경우, $r=0$의 조건부 주변분포에서 출발해 ODE를 정확히 적분하면 그 조건부 주변분포 가족을 따릅니다. 그림은 무조건부 주변분포에서 뽑은 초기 위치를 공유하고, $r=0.985$까지 수치 적분한 도착점의 밀도 추정치를 나타냅니다."
         ]
       },
       {
