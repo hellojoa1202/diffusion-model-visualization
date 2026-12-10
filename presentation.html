@@ -197,16 +197,51 @@ function setView(view) {
   modeButton.title = compact ? "PPT를 다시 전체 화면으로" : "PPT를 작은 창으로 줄이기";
   requestAnimationFrame(() => renderPage().catch(showError));
 }
+const geometryKey = "guided-diffusion-ppt-window-v2";
+function savedGeometry() {
+  try { return JSON.parse(localStorage.getItem(geometryKey) || "null"); }
+  catch { return null; }
+}
+function boundedGeometry(value) {
+  const smallScreen = window.innerWidth < 600;
+  const minWidth = smallScreen ? 220 : 280;
+  const minHeight = smallScreen ? 190 : 220;
+  const maxWidth = Math.max(minWidth, window.innerWidth);
+  const maxHeight = Math.max(minHeight, window.innerHeight);
+  const width = Math.max(minWidth, Math.min(maxWidth, Math.round(value.width)));
+  const height = Math.max(minHeight, Math.min(maxHeight, Math.round(value.height)));
+  return {
+    left: Math.max(0, Math.min(window.innerWidth - width, Math.round(value.left))),
+    top: Math.max(0, Math.min(window.innerHeight - height, Math.round(value.top))),
+    width, height
+  };
+}
+function saveWindowGeometry() {
+  if (deck.dataset.view !== "window") return;
+  const rect = deck.getBoundingClientRect();
+  const value = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+  try { localStorage.setItem(geometryKey, JSON.stringify(value)); } catch {}
+}
+function applyWindowGeometry() {
+  const saved = savedGeometry();
+  const smallScreen = window.innerWidth < 600;
+  const minWidth = smallScreen ? 220 : 280;
+  const defaultWidth = Math.min(Math.max(Math.round(window.innerWidth * 0.18), minWidth), 380);
+  const requested = saved && Number.isFinite(saved.width) && Number.isFinite(saved.height)
+    ? saved
+    : { left: 12, top: 12, width: defaultWidth, height: Math.round(defaultWidth * 9 / 16 + 70) };
+  const value = boundedGeometry(requested);
+  deck.style.setProperty("--left", value.left + "px");
+  deck.style.setProperty("--top", value.top + "px");
+  deck.style.setProperty("--width", value.width + "px");
+  deck.style.setProperty("--height", value.height + "px");
+}
 modeButton.addEventListener("click", () => {
   if (deck.dataset.view === "full") {
-    const width = Math.min(Math.max(Math.round(window.innerWidth * 0.22), 300), 460);
-    const height = Math.min(window.innerHeight - 24, Math.round(width * 9 / 16 + 70));
-    deck.style.setProperty("--left", "12px");
-    deck.style.setProperty("--top", "12px");
-    deck.style.setProperty("--width", width + "px");
-    deck.style.setProperty("--height", height + "px");
+    applyWindowGeometry();
     setView("window");
   } else {
+    saveWindowGeometry();
     setView("full");
   }
 });
@@ -226,8 +261,8 @@ dragBar.addEventListener("pointermove", event => {
   deck.style.setProperty("--left", left + "px");
   deck.style.setProperty("--top", top + "px");
 });
-dragBar.addEventListener("pointerup", () => { drag = null; });
-dragBar.addEventListener("pointercancel", () => { drag = null; });
+dragBar.addEventListener("pointerup", () => { drag = null; saveWindowGeometry(); });
+dragBar.addEventListener("pointercancel", () => { drag = null; saveWindowGeometry(); });
 
 let resize = null;
 resizeGrip.addEventListener("pointerdown", event => {
@@ -246,13 +281,14 @@ resizeGrip.addEventListener("pointermove", event => {
   deck.style.setProperty("--width", width + "px");
   deck.style.setProperty("--height", height + "px");
 });
-resizeGrip.addEventListener("pointerup", () => { resize = null; });
-resizeGrip.addEventListener("pointercancel", () => { resize = null; });
+resizeGrip.addEventListener("pointerup", () => { resize = null; saveWindowGeometry(); });
+resizeGrip.addEventListener("pointercancel", () => { resize = null; saveWindowGeometry(); });
 window.addEventListener("resize", () => {
   if (deck.dataset.view !== "window") return;
   const rect = deck.getBoundingClientRect();
   deck.style.setProperty("--left", Math.max(0, Math.min(window.innerWidth - rect.width, rect.left)) + "px");
   deck.style.setProperty("--top", Math.max(0, Math.min(window.innerHeight - rect.height, rect.top)) + "px");
+  saveWindowGeometry();
 });
 </script>
 </body>
