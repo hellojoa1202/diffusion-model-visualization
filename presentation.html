@@ -5,74 +5,76 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Guided Diffusion · 발표 화면</title>
 <style>
-:root { font-family: system-ui, "Malgun Gothic", sans-serif; color: #19324a; background: #f3f6f9; }
+:root { font-family: system-ui, "Malgun Gothic", sans-serif; color: #19324a; background: #eef2f6; }
 * { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 [hidden] { display: none !important; }
-#demo {
-  position: fixed; inset: 0; width: 100%; height: 100%; border: 0;
-  background: #fff; z-index: 0;
-}
+#demo { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; z-index: 0; }
 #demo[inert] { visibility: hidden; }
-#deck {
-  position: fixed; inset: 0; z-index: 1; display: grid;
-  grid-template-rows: minmax(0, 1fr); background: #fff;
-}
+#deck { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-rows: minmax(0,1fr); background: #fff; }
 #deck[data-view="window"] {
-  inset: auto; left: var(--left); top: var(--top);
-  width: var(--width); height: var(--height);
-  min-width: 360px; min-height: 260px;
-  grid-template-rows: 34px minmax(0, 1fr) 40px;
-  border: 1px solid #aebfce; border-radius: 10px;
-  box-shadow: 0 12px 36px #142b403d, 0 2px 8px #142b4020;
-  overflow: hidden;
+  inset: auto; left: var(--left); top: var(--top); width: var(--width); height: var(--height);
+  min-width: 280px; min-height: 220px; grid-template-rows: 30px minmax(0,1fr) 40px;
+  border: 1px solid #b8c7d4; border-radius: 10px;
+  box-shadow: 0 10px 32px #142b403b, 0 2px 8px #142b4020; overflow: hidden;
 }
 #drag-bar {
-  display: none; align-items: center; padding: 0 12px;
-  background: #f2f6fa; border-bottom: 1px solid #dce4ec;
-  color: #314b64; font-size: 12px; font-weight: 650;
-  cursor: grab; touch-action: none; user-select: none;
+  display: none; align-items: center; padding: 0 10px; color: #314b64;
+  background: #f3f7fa; border-bottom: 1px solid #dce4ec;
+  font-size: 11px; font-weight: 650; cursor: grab; touch-action: none; user-select: none;
 }
 #deck[data-view="window"] #drag-bar { display: flex; }
 #drag-bar:active { cursor: grabbing; }
-#slide-area { min-width: 0; min-height: 0; background: #fff; overflow: hidden; }
-#office-view { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+#slide-area { display: grid; min-width: 0; min-height: 0; place-items: center; overflow: hidden; background: #fff; }
+#slide-canvas { display: block; max-width: 100%; max-height: 100%; background: #fff; }
+#loading {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: 10px;
+  text-align: center; color: #566b7c; background: #fff; font-size: 14px;
+}
+#loading[hidden] { display: none; }
+#loading a { color: #214a6b; }
 #controls {
-  position: absolute; right: 14px; bottom: 14px;
-  display: flex; align-items: center; justify-content: flex-end;
-  pointer-events: none;
+  position: absolute; inset: auto 12px 12px; height: 42px;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; pointer-events: none;
 }
 #deck[data-view="window"] #controls {
-  position: relative; inset: auto; min-height: 0;
-  padding-right: 8px; border-top: 1px solid #dce4ec;
+  position: relative; inset: auto; height: 40px; border-top: 1px solid #dce4ec;
   background: #f8fafc;
 }
-button {
-  display: grid; place-items: center; width: 42px; height: 42px;
-  border: 1px solid #aec2d3; border-radius: 10px;
-  background: #ffffffed; color: #214a6b;
-  font: 26px/1 system-ui, sans-serif; cursor: pointer;
-  box-shadow: 0 2px 8px #18334a20; pointer-events: auto;
-  touch-action: manipulation;
+#page-navigation {
+  grid-column: 2; display: flex; align-items: center;
+  border: 1px solid #d5dfe8; border-radius: 14px; background: #ffffffed; overflow: hidden;
+  pointer-events: auto;
 }
-button:hover { background: #eaf2f8; }
-button:focus-visible, #drag-bar:focus-visible { outline: 2px solid #3182bd; outline-offset: 2px; }
-#deck[data-view="window"] #view-mode { width: 34px; height: 32px; font-size: 22px; }
+button { display: grid; place-items: center; border: 0; background: transparent; color: #214a6b; font: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, #drag-bar:focus-visible { outline: 2px solid #3182bd; outline-offset: -2px; }
+#page-navigation button { width: 34px; height: 32px; font-size: 22px; line-height: 1; }
+#page-navigation button:hover:not(:disabled) { background: #eaf2f8; }
+#page-navigation button:disabled { color: #9ba8b4; cursor: default; }
+#page-number { min-width: 48px; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; color: #415870; }
+#view-mode {
+  grid-column: 3; justify-self: end; width: 40px; height: 40px; border: 1px solid #aebfd0;
+  border-radius: 10px; background: #ffffffed; box-shadow: 0 2px 8px #18334a20;
+  font: 24px/1 system-ui,sans-serif; pointer-events: auto;
+}
+#view-mode:hover { background: #eaf2f8; }
+#deck[data-view="window"] #view-mode { width: 32px; height: 30px; margin-right: 22px; font-size: 21px; }
 #resize-grip {
-  display: none; position: absolute; z-index: 3; left: 0; bottom: 0;
-  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 0;
-  background: transparent; box-shadow: none; cursor: nesw-resize;
-  touch-action: none; pointer-events: auto;
+  display: none; position: absolute; right: 0; bottom: 0; z-index: 3;
+  width: 21px; height: 21px; border: 0; border-radius: 0; background: transparent;
+  cursor: nwse-resize; touch-action: none;
 }
 #deck[data-view="window"] #resize-grip { display: block; }
 #resize-grip::before, #resize-grip::after {
-  content: ""; position: absolute; left: 5px; bottom: 5px;
-  width: 15px; height: 1px; background: #69849c; transform: rotate(-45deg);
+  content: ""; position: absolute; right: 4px; bottom: 5px; width: 12px; height: 1px;
+  background: #688198; transform: rotate(-45deg); transform-origin: right center;
 }
-#resize-grip::after { left: 6px; bottom: 6px; width: 8px; }
+#resize-grip::after { right: 3px; bottom: 3px; width: 7px; }
 @media (max-width: 600px) {
-  #deck[data-view="window"] { min-width: 280px; min-height: 220px; }
-  button { width: 38px; height: 38px; }
+  #deck[data-view="window"] { min-width: 220px; min-height: 190px; }
+  #page-navigation button { width: 30px; }
+  #page-number { min-width: 42px; }
+  #view-mode { width: 36px; height: 36px; }
 }
 </style>
 </head>
@@ -83,25 +85,107 @@ button:focus-visible, #drag-bar:focus-visible { outline: 2px solid #3182bd; outl
 <section id="deck" aria-label="PowerPoint 발표 자료" data-view="full">
   <header id="drag-bar" tabindex="-1" title="드래그해서 PPT 창 이동">PPT · 드래그해 창 이동</header>
   <main id="slide-area">
-    <iframe id="office-view" title="원본 PowerPoint" allowfullscreen></iframe>
+    <canvas id="slide-canvas" aria-label="슬라이드 1"></canvas>
+    <div id="loading" role="status">슬라이드를 불러오는 중…</div>
   </main>
   <div id="controls">
-    <button id="view-mode" type="button" aria-label="PPT를 작은 창으로 줄이고 시연 웹 보기"
-      title="PPT를 작은 창으로 줄이기">↖</button>
+    <nav id="page-navigation" aria-label="슬라이드 넘기기">
+      <button id="previous" type="button" aria-label="이전 슬라이드" disabled>‹</button>
+      <span id="page-number" aria-live="polite">— / 9</span>
+      <button id="next" type="button" aria-label="다음 슬라이드" disabled>›</button>
+    </nav>
+    <button id="view-mode" type="button" aria-label="PPT를 작은 창으로 줄이고 시연 웹 보기" title="PPT를 작은 창으로 줄이기">↖</button>
   </div>
-  <button id="resize-grip" type="button" aria-label="PPT 창 크기 조절"
-    title="왼쪽 아래 모서리를 드래그해 크기 조절" tabindex="-1"></button>
+  <button id="resize-grip" type="button" aria-label="PPT 창 크기 조절" title="오른쪽 아래 모서리를 드래그해 크기 조절" tabindex="-1"></button>
 </section>
-<script>
-"use strict";
+<script type="module">
+import * as pdfjsLib from "./vendor/pdfjs/pdf.min.mjs";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdfjs/pdf.worker.min.mjs";
+
 const deck = document.getElementById("deck");
 const demo = document.getElementById("demo");
-const viewer = document.getElementById("office-view");
+const area = document.getElementById("slide-area");
+const canvas = document.getElementById("slide-canvas");
+const context = canvas.getContext("2d", { alpha: false });
+const loading = document.getElementById("loading");
 const modeButton = document.getElementById("view-mode");
+const previousButton = document.getElementById("previous");
+const nextButton = document.getElementById("next");
+const pageNumber = document.getElementById("page-number");
 const dragBar = document.getElementById("drag-bar");
 const resizeGrip = document.getElementById("resize-grip");
-const pptUrl = new URL("./guided-diffusion.pptx", location.href).href;
-viewer.src = "https://view.officeapps.live.com/op/embed.aspx?src=" + encodeURIComponent(pptUrl);
+let pdf = null;
+let page = 1;
+let renderTask = null;
+let renderVersion = 0;
+let resizeTimer = 0;
+
+function updateNavigation() {
+  pageNumber.textContent = pdf ? page + " / " + pdf.numPages : "— / 9";
+  previousButton.disabled = !pdf || page <= 1;
+  nextButton.disabled = !pdf || page >= pdf.numPages;
+  canvas.setAttribute("aria-label", "슬라이드 " + page);
+}
+async function renderPage() {
+  if (!pdf) return;
+  const version = ++renderVersion;
+  if (renderTask) { renderTask.cancel(); renderTask = null; }
+  const slide = await pdf.getPage(page);
+  if (version !== renderVersion) return;
+  const base = slide.getViewport({ scale: 1 });
+  const scale = Math.max(0.1, Math.min(
+    (area.clientWidth - 4) / base.width,
+    (area.clientHeight - 4) / base.height
+  ));
+  const viewport = slide.getViewport({ scale });
+  const outputScale = Math.max(1, Math.min(window.devicePixelRatio || 1, 3));
+  canvas.width = Math.ceil(viewport.width * outputScale);
+  canvas.height = Math.ceil(viewport.height * outputScale);
+  canvas.style.width = viewport.width + "px";
+  canvas.style.height = viewport.height + "px";
+  const task = slide.render({
+    canvasContext: context,
+    viewport,
+    transform: outputScale === 1 ? null : [outputScale, 0, 0, outputScale, 0, 0],
+    background: "#ffffff"
+  });
+  renderTask = task;
+  try {
+    await task.promise;
+    if (version === renderVersion) loading.hidden = true;
+  } catch (error) {
+    if (error?.name !== "RenderingCancelledException") throw error;
+  }
+}
+function showError(error) {
+  console.error(error);
+  loading.innerHTML = '슬라이드를 불러오지 못했어요.<br><a href="./guided-diffusion.pptx">원본 PPT 다운로드</a>';
+  loading.hidden = false;
+}
+function goToPage(nextPage) {
+  if (!pdf) return;
+  page = Math.max(1, Math.min(pdf.numPages, nextPage));
+  updateNavigation();
+  renderPage().catch(showError);
+}
+previousButton.addEventListener("click", () => goToPage(page - 1));
+nextButton.addEventListener("click", () => goToPage(page + 1));
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === "ArrowLeft") goToPage(page - 1);
+  if (event.key === "ArrowRight") goToPage(page + 1);
+});
+new ResizeObserver(() => {
+  if (!pdf) return;
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => renderPage().catch(showError), 80);
+}).observe(area);
+pdfjsLib.getDocument("./guided-diffusion.pdf").promise.then(result => {
+  pdf = result;
+  page = 1;
+  updateNavigation();
+  renderPage().catch(showError);
+}).catch(showError);
 
 function setView(view) {
   deck.dataset.view = view;
@@ -109,19 +193,18 @@ function setView(view) {
   demo.inert = !compact;
   demo.setAttribute("aria-hidden", String(!compact));
   modeButton.textContent = compact ? "↘" : "↖";
-  modeButton.setAttribute("aria-label", compact
-    ? "PPT를 다시 전체 화면으로 보기"
-    : "PPT를 작은 창으로 줄이고 시연 웹 보기");
+  modeButton.setAttribute("aria-label", compact ? "PPT를 다시 전체 화면으로 보기" : "PPT를 작은 창으로 줄이고 시연 웹 보기");
   modeButton.title = compact ? "PPT를 다시 전체 화면으로" : "PPT를 작은 창으로 줄이기";
+  requestAnimationFrame(() => renderPage().catch(showError));
 }
 modeButton.addEventListener("click", () => {
   if (deck.dataset.view === "full") {
-    const w = Math.min(window.innerWidth * 0.62, 900);
-    const h = Math.min(window.innerHeight * 0.62, 600);
-    deck.style.setProperty("--left", "24px");
-    deck.style.setProperty("--top", "24px");
-    deck.style.setProperty("--width", w + "px");
-    deck.style.setProperty("--height", h + "px");
+    const width = Math.min(Math.max(Math.round(window.innerWidth * 0.22), 300), 460);
+    const height = Math.min(window.innerHeight - 24, Math.round(width * 9 / 16 + 70));
+    deck.style.setProperty("--left", "12px");
+    deck.style.setProperty("--top", "12px");
+    deck.style.setProperty("--width", width + "px");
+    deck.style.setProperty("--height", height + "px");
     setView("window");
   } else {
     setView("full");
@@ -131,15 +214,15 @@ modeButton.addEventListener("click", () => {
 let drag = null;
 dragBar.addEventListener("pointerdown", event => {
   if (event.button !== 0) return;
-  const r = deck.getBoundingClientRect();
-  drag = { x: event.clientX, y: event.clientY, left: r.left, top: r.top };
+  const rect = deck.getBoundingClientRect();
+  drag = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
   dragBar.setPointerCapture(event.pointerId);
 });
 dragBar.addEventListener("pointermove", event => {
   if (!drag) return;
-  const r = deck.getBoundingClientRect();
-  const left = Math.max(0, Math.min(window.innerWidth - r.width, drag.left + event.clientX - drag.x));
-  const top = Math.max(0, Math.min(window.innerHeight - r.height, drag.top + event.clientY - drag.y));
+  const rect = deck.getBoundingClientRect();
+  const left = Math.max(0, Math.min(window.innerWidth - rect.width, drag.left + event.clientX - drag.x));
+  const top = Math.max(0, Math.min(window.innerHeight - rect.height, drag.top + event.clientY - drag.y));
   deck.style.setProperty("--left", left + "px");
   deck.style.setProperty("--top", top + "px");
 });
@@ -149,33 +232,27 @@ dragBar.addEventListener("pointercancel", () => { drag = null; });
 let resize = null;
 resizeGrip.addEventListener("pointerdown", event => {
   if (event.button !== 0) return;
-  const r = deck.getBoundingClientRect();
-  resize = { x: event.clientX, y: event.clientY, left: r.left, width: r.width, height: r.height };
+  const rect = deck.getBoundingClientRect();
+  resize = { x: event.clientX, y: event.clientY, width: rect.width, height: rect.height };
   resizeGrip.setPointerCapture(event.pointerId);
   event.preventDefault();
 });
 resizeGrip.addEventListener("pointermove", event => {
   if (!resize) return;
-  const dx = event.clientX - resize.x;
-  const dy = event.clientY - resize.y;
-  const minWidth = window.innerWidth <= 600 ? 280 : 360;
-  const width = Math.max(minWidth, Math.min(window.innerWidth, resize.width - dx));
-  const height = Math.max(window.innerWidth <= 600 ? 220 : 260, Math.min(window.innerHeight, resize.height + dy));
-  const left = Math.max(0, Math.min(window.innerWidth - width, resize.left + resize.width - width));
-  deck.style.setProperty("--left", left + "px");
+  const minWidth = window.innerWidth < 600 ? 220 : 280;
+  const minHeight = window.innerWidth < 600 ? 190 : 220;
+  const width = Math.max(minWidth, Math.min(window.innerWidth, resize.width + event.clientX - resize.x));
+  const height = Math.max(minHeight, Math.min(window.innerHeight, resize.height + event.clientY - resize.y));
   deck.style.setProperty("--width", width + "px");
   deck.style.setProperty("--height", height + "px");
 });
 resizeGrip.addEventListener("pointerup", () => { resize = null; });
 resizeGrip.addEventListener("pointercancel", () => { resize = null; });
-
 window.addEventListener("resize", () => {
   if (deck.dataset.view !== "window") return;
-  const r = deck.getBoundingClientRect();
-  const left = Math.max(0, Math.min(window.innerWidth - r.width, r.left));
-  const top = Math.max(0, Math.min(window.innerHeight - r.height, r.top));
-  deck.style.setProperty("--left", left + "px");
-  deck.style.setProperty("--top", top + "px");
+  const rect = deck.getBoundingClientRect();
+  deck.style.setProperty("--left", Math.max(0, Math.min(window.innerWidth - rect.width, rect.left)) + "px");
+  deck.style.setProperty("--top", Math.max(0, Math.min(window.innerHeight - rect.height, rect.top)) + "px");
 });
 </script>
 </body>
